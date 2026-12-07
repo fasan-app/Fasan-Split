@@ -7,6 +7,7 @@ on:
     paths: ['STAND.md', '.github/workflows/erkennung.yml', '.github/workflows/tor-zweig.yml', 'app/lib/recognition/**', 'app/packages/**', 'app/test/gate_test.dart', 'app/test/support/**']
 permissions:
   contents: read
+  actions: read   # das aufgerufene Tor verlangt es; ohne diese Zeile startet der Lauf nicht (startup_failure)
 jobs:
   erkennung:
     uses: ./.github/workflows/erkennung.yml
