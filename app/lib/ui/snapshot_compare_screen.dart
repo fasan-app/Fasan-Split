@@ -61,7 +61,10 @@ class _SnapshotCompareScreenState extends State<SnapshotCompareScreen> {
       appBar: AppBar(title: Text(tr('snap.title'))),
       body: Column(children: [
         Expanded(
-          child: ListView(padding: const EdgeInsets.fromLTRB(FasanSpace.l, FasanSpace.s, FasanSpace.l, FasanSpace.l), children: [
+          child: CustomScrollView(slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(FasanSpace.l, FasanSpace.s, FasanSpace.l, 0),
+              sliver: SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${widget.title} · ${widget.when}', style: tt.titleMedium),
             const SizedBox(height: FasanSpace.xs),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -74,10 +77,22 @@ class _SnapshotCompareScreenState extends State<SnapshotCompareScreen> {
               child: _more ? Padding(padding: const EdgeInsets.only(bottom: FasanSpace.xs), child: Text(tr('snap.long'), key: const ValueKey('snap-long'), style: tt.bodyMedium!.copyWith(color: l.textMuted))) : const SizedBox(width: double.infinity),
             ),
             if (g.items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: FasanSpace.xl), child: Text(tr('snap.none'), key: const ValueKey('snap-none'), style: tt.bodyLarge)),
-            for (final i in g.items) _Box(item: i, ticked: _ticked, on: _on(i), onBox: () => _toggleBox(i), onRow: _toggle, lockOwner: widget.lockOwner, de: de, home: widget.home),
+              ])),
+            ),
+            // lazy: only the boxes on screen are built (a bill can have hundreds of items)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: FasanSpace.l),
+              sliver: SliverList.builder(itemCount: g.items.length, itemBuilder: (_, n) => _Box(item: g.items[n], ticked: _ticked, on: _on(g.items[n]), onBox: () => _toggleBox(g.items[n]), onRow: _toggle, lockOwner: widget.lockOwner, de: de, home: widget.home)),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(FasanSpace.l, 0, FasanSpace.l, FasanSpace.l),
+              sliver: SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (g.unchangedItems > 0) Padding(padding: const EdgeInsets.only(top: FasanSpace.s), child: Text(tr('snap.unchanged', ['${g.unchangedItems}']), key: const ValueKey('snap-unchanged'), style: tt.bodySmall!.copyWith(color: l.textMuted))),
             if (widget.onTakeAll != null)
               Padding(padding: const EdgeInsets.only(top: FasanSpace.m), child: TextButton(key: const ValueKey('snap-all'), style: TextButton.styleFrom(minimumSize: const Size(48, 48), alignment: Alignment.centerLeft, padding: EdgeInsets.zero), onPressed: widget.onTakeAll, child: Text(tr('snap.all')))),
+
+              ])),
+            ),
           ]),
         ),
         if (g.items.isNotEmpty)
