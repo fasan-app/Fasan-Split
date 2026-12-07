@@ -90,6 +90,12 @@ const base = process.env.E2E_BASE || 'http://localhost:8765';
     await step('b01-bon', async () => {});
     await step('b02-menue', async () => { await p.getByRole('button', { name: /Mehr|More/ }).first().click(); });
     await step('b03-menue-zu', async () => { await p.keyboard.press('Escape'); });
+    // Paket C (07.12.): history of the entered group bill → „Früheren Stand holen“ (list of member snapshots; with a snapshot the
+    // compare screen is the next step). Same names as test/screens_test.dart b27/b27b.
+    await step('b27-verlauf', async () => { await p.getByRole('button', { name: /Mehr|More/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(500); await p.getByRole('menuitem', { name: /^Verlauf$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1000); });
+    await step('b27a-stand-holen', async () => { await p.getByRole('button', { name: /Früheren Stand holen/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(2500); });
+    await step('b27b-stand-posten', async () => { await p.getByRole('button', { name: /Pia|Lena/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); });
+    await step('b27c-verlauf-zu', async () => { for (let i = 0; i < 4 && !(await p.getByText(/^Kategorie/).count()); i++) await back(); });
     await step('b04-posten-blatt', async () => { await p.getByText('Pizza').first().click({ button: 'left', delay: 700 }); });
     await step('b05-posten-blatt-fest', async () => { await p.getByText(/Fester Betrag/).first().click(); });
     await step('b06-posten-zu', async () => { await p.keyboard.press('Escape'); });
@@ -121,12 +127,6 @@ const base = process.env.E2E_BASE || 'http://localhost:8765';
     await step('b14e-fertig', async () => { await p.getByRole('button', { name: /^Fertig/ }).first().click({ timeout: 8000 }); });
     await step('b15-eintragen', async () => { await p.getByRole('button', { name: /Eintragen/ }).first().click({ timeout: 8000 }); });
     await step('b15b-ergebnis', async () => { try { fs.writeFileSync(dir + '/aria-b15.txt', await p.locator('body').ariaSnapshot({ timeout: 8000 })); } catch (_) {} });
-    // Paket C (07.12.): history of the entered group bill → „Früheren Stand holen“ (list of member snapshots; with a snapshot the
-    // compare screen is the next step). Same names as test/screens_test.dart b27/b27b.
-    await step('b27-verlauf', async () => { await p.getByRole('button', { name: /Menü anzeigen|Show menu/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(500); await p.getByRole('menuitem', { name: /^Verlauf$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1000); });
-    await step('b27a-stand-holen', async () => { await p.getByRole('button', { name: /Früheren Stand holen/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(2500); });
-    await step('b27b-stand-posten', async () => { await p.getByRole('button', { name: /Pia|Lena/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); });
-    await step('b27c-verlauf-zu', async () => { await back(); await back(); });
     await step('b16-zurueck', async () => { await back(); });
     await step('b17-gruppe', async () => { await back(); });
     await step('h01-home', async () => { await back(); });
