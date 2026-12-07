@@ -508,7 +508,7 @@ Tests: `export PATH=/home/claude/tools/flutter/bin:$PATH; cd app; flutter test` 
 - **Nicht geprüft / offen:** Browser-Bildschirmvergleich für b12/b13/b14 (nur App-Bildschirmfotos gesehen; gleiche Codebasis, `web_parity_test` grün); Leistung der neuen Bildschirme nicht neu gemessen; gemischte Gruppen mit alter App-Version zeigen den Posten weiter als ganz zugeteilt;
   Gruppenseite „Personen“ rechnet nur Festes; Wasm-Build (Web ruckelt weniger) noch nicht in `web.yml`/`web-zweig.yml`.
 
-## Noch offen – Reihenfolge (aufgeräumt 04.11. abends; die einzige Liste, die gepflegt wird)
+## Noch offen – Reihenfolge (VERALTET seit 08.12.: abgelöst durch `docs/BACKLOG.md`, die einzige gepflegte Liste; dieser Abschnitt bleibt als Verlauf)
 
 **wasm gemessen (07.11.):** Scan-Dauer unverändert (73 s gegen 73–75 s, gedrosselt), längster Ruckler 750 → ~280 ms, ~35 % mehr Bilder; Details `docs/WEB-GRENZEN.md`. Roadmap 0(a) erledigt, echtes Handy/Safari/Firefox ungeprüft.
 

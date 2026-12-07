@@ -1,0 +1,48 @@
+# Backlog – die einzige gepflegte Liste (Stand 08.12., ersetzt „Noch offen – Reihenfolge“ in STAND.md)
+
+Quelle: `docs/ABGLEICH-REGISTER.md` (14.11., am Code geprüft) plus alles seither (Register 39, 44 und die Wünsche vom 07.12.).
+Nach jedem Paket hier den Stand ändern; Register (`docs/ANFORDERUNGEN.md`) im selben Commit nachführen (CLAUDE.md „Fertig heißt“ 8).
+Spalte „Weg“: **frei** = ohne Rückfrage baubar · **Entwurf** = erst Entwurf zeichnen, Freigabe, dann bauen · **Freigabe** = ändert Regeln,
+Sync oder fremde Dienste, nur mit ausdrücklichem Ja · **Nutzer** = braucht echtes Gerät oder Entscheidung des Nutzers.
+
+## 1. Schutz vor Datenverlust und Schlüsselverlust (höchste Priorität, Nutzer 07.12.)
+| Nr | Was | Stand | Weg |
+|---|---|---|---|
+| 1a | Empfängerseitige Regel gegen schreibende alte App-Versionen: auch in gesperrte Bons, auch Einträge ohne `wall`/`app` im Schema 2; optional Schlüsselwechsel | offen (Ursache: Angi und Alexis verloren Posten durch eine alte Version) | Freigabe |
+| 1b | Schlüsselverlust verhindern: Pflicht-Sicherung (12 Wörter bestätigen), Relay-Sicherung, Passkey | teilweise (Relay-Sicherung mit Passwort gebaut, nicht zwingend) | Freigabe |
+| 1c | Früheren Stand ansehen und gezielt übernehmen, inkl. Währung | **erledigt 07.12., live** (Register 39, 44); offen: Browser-Bild des Kastens „Bon“, Handy | – |
+
+## 2. Verlauf (Nutzer 07.12.)
+| 2a | Verlauf verständlich: „×4“, Umbenennen je Tastendruck als ein Eintrag, „Neuigkeiten“ lesbar und antippbar | offen | Entwurf |
+| 2b | Gemeinsamer, durchsichtiger Verlauf aller Mitglieder (wer, was, alt → neu) | offen | Entwurf |
+| 2c | Änderung antippen → alt und neu vergleichen, bestätigen, Nachricht dazu (08.11. 11:25) | offen; Teile in 1c | Entwurf |
+
+## 3. Bon-Ansicht umbauen (Register 27d, 26d, 36; am 14.11. fälschlich als erledigt gemeldet)
+| 3a | Personen/Vorschläge belegen bis zu 4 Zeilen vor den Posten; Kopf wie Gruppenübersicht | offen | Entwurf |
+
+## 4. Messung auf echten Geräten (Nutzer: Leistung absolut kritisch, Android und iOS)
+| 4a | iPhone/Safari am echten Gerät (08.11. 12:33, 21:15) – nur WebKit unter Linux gemessen | offen | Nutzer |
+| 4b | S23 nach den letzten Änderungen neu messen (08.11. 22:00) | offen | Nutzer |
+| 4c | Früherer Stand mit 400 Posten: Logik 39 ms, 6 Kästen gebaut (nur Testumgebung) | Browser/Handy offen | Nutzer |
+
+## 5. Kleinere Lücken (❌ im Abgleich)
+| 5a | Suche: Datumsbereich, gespeicherte Filter als Chips (07.11. 21:56) | offen | Entwurf |
+| 5b | Eigene Reihenfolge auch für Posten (09.11. 13:05 Nr. 1) | offen (nur Rechnungen) | frei |
+| 5c | Vorhängeschloss für ganze Gruppen (07.11. 22:14, 08.11. 00:13) | offen | Freigabe (Sync-Regel) |
+| 5d | Sichtbarkeit „Posten geschwärzt“ (09.11. 19:04 Nr. 18) | offen | Entwurf |
+| 5e | Wächter-Test gegen echte Namen im Repo (Datenschutz 09.11. 00:40) | offen | frei |
+| 5f | Verknüpfung über Konto (uid) auch im Chat und in der Mitgliederliste (11.11. Nr. 25) | teilweise | frei |
+
+## 6. Teilweise, am Bildschirm nie geprüft (◐ im Abgleich)
+Platz/Lücken und Querverweise (08.11. 04:09) · „Bauhaus/Rams/Apple“-Gestaltung von Start, Profil, Einstellungen nie als Entwürfe vorgelegt (09.11.
+09:22) · Einheitliche Abstände (09.11. 18:44 Nr. 4) · Weiße Seite nach App-Wechsel (Nr. 5) · Glocke pulsiert am Ziel (Nr. 13) · Kopf beim Blättern
+(09.11. 13:05 Nr. 10) · Recht/Finanzierung (`docs/recht/`, Beschlüsse 08.11. 19:45 nicht umgesetzt).
+
+## 7. Blockiert oder unentschieden (nicht jetzt)
+| 7a | Konto-Sicherung per SMS/E-Mail, Passkey-Login, 2FA (08.11. 00:16/00:22) – braucht einen Server (Kosten, SIM-Tausch, Schreiben in fremden Dienst) | Freigabe + Entscheidung |
+| 7b | Push bei geschlossener App: Freigabe da (14.11.), ntfy abgelehnt, Weg offen (`docs/recherche/2026-11-14-push.md`) | Klärung |
+| 7c | Finanzbeschlüsse (Spendenbitte nach der Abrechnung, 08.11. 19:45) | Nutzer |
+
+## 8. Pflege der Liste
+- **Alt-Roadmap 11** (E2–E5, Blossom, Pfand/Rabatt, App-seitige Bilder) bleibt in STAND.md „Noch offen“ nur als Verweis; was davon noch fehlt, steht in `ABGLEICH-REGISTER.md`.
+- APK ruht (Nutzer 09.11. 03:20, 11.11. 10:04): keine Android-Arbeit; Messung „Android“ heißt Browser auf dem Handy.
