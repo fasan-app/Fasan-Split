@@ -92,10 +92,17 @@ const base = process.env.E2E_BASE || 'http://localhost:8765';
     await step('b03-menue-zu', async () => { await p.keyboard.press('Escape'); });
     // Paket C (07.12.): history of the entered group bill → „Früheren Stand holen“ (list of member snapshots; with a snapshot the
     // compare screen is the next step). Same names as test/screens_test.dart b27/b27b.
+    // currency changed after Pia's state (07.12.): the compare screen must show the box „Bon“ with EUR → USD; back to EUR afterwards,
+    // so the later steps (balances in €) stay as they were
+    await step('b27p-waehrung-offen', async () => { await p.getByText(/^Kategorie/).first().click({ timeout: 8000 }); await p.waitForTimeout(600); });
+    await step('b27q-waehrung-blatt', async () => { await p.getByRole('checkbox', { name: /EUR/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(800); });
+    await step('b27r-usd', async () => { await p.getByRole('button', { name: /^\$ USD$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); });
+    await step('b27s-kurs', async () => { const f = p.getByRole('textbox').last(); await f.click({ timeout: 8000 }); await f.fill('0,92'); await p.getByRole('button', { name: /^(OK|Übernehmen|Speichern|Fertig)$/ }).last().click({ timeout: 8000 }); await p.waitForTimeout(1200); });
     await step('b27-verlauf', async () => { await p.getByRole('button', { name: /Mehr|More/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(500); await p.getByRole('menuitem', { name: /^Verlauf$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1000); });
     await step('b27a-stand-holen', async () => { await p.getByRole('button', { name: /Früheren Stand holen/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(2500); });
-    await step('b27b-stand-posten', async () => { await p.getByRole('button', { name: /Pia|Lena/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); });
+    await step('b27b-stand-posten', async () => { await p.getByRole('button', { name: /Pia/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); });
     await step('b27c-verlauf-zu', async () => { for (let i = 0; i < 4 && !(await p.getByText(/^Kategorie/).count()); i++) await back(); });
+    await step('b27t-zurueck-eur', async () => { await p.getByRole('checkbox', { name: /USD/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(800); await p.getByRole('button', { name: /^€ EUR$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1200); });
     await step('b04-posten-blatt', async () => { await p.getByText('Pizza').first().click({ button: 'left', delay: 700 }); });
     await step('b05-posten-blatt-fest', async () => { await p.getByText(/Fester Betrag/).first().click(); });
     await step('b06-posten-zu', async () => { await p.keyboard.press('Escape'); });
