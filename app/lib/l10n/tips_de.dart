@@ -17,7 +17,7 @@ const Map<String, String> tipsDe = {
   'tip.colors': 'Der Rahmen zeigt, wie viel zugeordnet ist: rot offen, gelb teilweise, grün vollständig. „Nur offene Posten“ zeigt nur, was noch fehlt.',
   'tip.people': 'Im Tab „Abrechnung“ siehst du schon zwischendurch, wer wem was schuldet.',
   'tip.autosave': 'Du musst nichts speichern: Alles wird sofort gespeichert. „Später weiter“ schließt den Bon nur.',
-  'tip.history': 'Im Menü (⋮) eines Bons, einer Gruppe und im Profil findest du den Verlauf: wer hat was geändert. Ein Bon durcheinander? Oben im Verlauf holst du einen früheren Stand zurück.',
+  'tip.history': 'Im Menü (⋮) eines Bons, einer Gruppe und im Profil findest du den Verlauf: wer hat was geändert. Ein Bon durcheinander? Oben im Verlauf siehst du einen früheren Stand und holst einzelne Änderungen zurück.',
   'tip.balance': 'Im Profil zeigt „So ergibt sich dein Stand“ jede Rechnung mit Plus und Minus auf einen Blick.',
   'tip.backup': 'Sichere deine Daten im Profil mit „Sicherung speichern“. Mit Passwort darf die Datei auch in die Cloud.',
   'tip.groupsearch': 'In einer Gruppe suchst du oben nach Posten, Personen und „Bezahlt“. Die Statusknöpfe gelten auch für die Zeile „Bezahlt von“.',

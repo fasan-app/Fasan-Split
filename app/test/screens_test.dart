@@ -20,6 +20,9 @@ import 'package:fasan_split/ui/person_profile.dart' show PersonProfileScreen;
 import 'package:fasan_split/flows/scan_queue.dart';
 import 'package:fasan_split/ui/my_balance.dart';
 import 'package:fasan_split/ui/history.dart';
+import 'package:fasan_split/ui/snapshot_compare_screen.dart';
+import 'package:fasan_split/collab/service.dart' show UndoResult;
+import 'support/snapshot_fixture.dart' as snapfix;
 import 'package:fasan_split/ui/change_badge.dart';
 import 'package:fasan_split/ui/balance_breakdown.dart';
 import 'package:fasan_split/collab/bill_changes.dart';
@@ -238,6 +241,15 @@ void main() {
           final list = [snap('pia', now.subtract(const Duration(minutes: 20)), 1), snap('bine', now.subtract(const Duration(hours: 2)), 2)];
           return Scaffold(body: RestoreDialog(bill: mk(2), snapshots: Future.value(list), who: (s) => s.author == 'pia' ? 'Pia' : 'Rosa', onRestore: (_) {}));
         }),
+    // earlier state, item by item (07.12.): one box per item, name/price/who together, locked and deleted box, made-up data
+    'b27b-stand-posten': (_) => SnapshotCompareScreen(
+          title: 'Rosa',
+          when: '03.12., 14:05',
+          grouped: snapfix.grouped(snapfix.now()),
+          lockOwner: (_) => 'Pia',
+          onTake: (_) => UndoResult.done,
+          onTakeAll: () {},
+        ),
     // changed by others (08.11.): counter on the thumbnail, banner in the bill
     'b28-neu-seit-besuch': (_) => Builder(builder: (c) {
           final co = CollabScope.read(c);

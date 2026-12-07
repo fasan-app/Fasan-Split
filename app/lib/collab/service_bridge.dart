@@ -57,6 +57,30 @@ extension CollabServiceBridge on CollabService {
     return g == null ? const [] : compareSnapshot(s.doc, g.session.doc(GroupSession.bill(b.id)), author: author);
   }
 
+  /// [compareWithSnapshot] grouped per item for the screen: whose padlock stops an item (item lock, else the lock of the whole bill).
+  /// Read-only. Empty if the bill is not in a group.
+  GroupedSnapshot groupedSnapshot(Bill b, BillSnapshot s) {
+    final g = b.group == null ? null : groupByLocalName(b.group!);
+    if (g == null) return const GroupedSnapshot([], 0);
+    final doc = g.session.doc(GroupSession.bill(b.id)), me = identity?.pub;
+    String? lockOf(String key) {
+      if (me == null || lockAllows(doc, key, me, adminPub: g.secret.adminPub)) return null;
+      final whole = doc.get('meta/lock');
+      final item = doc.get('i/${itemOfKey(key)}');
+      final own = item is Map ? item['lock'] : null;
+      return own is String && own.isNotEmpty ? own : whole is String ? whole : null;
+    }
+
+    return groupSnapshot(compareSnapshot(s.doc, doc), doc, lockBy: lockOf);
+  }
+
+  /// Name for a public key (padlock owner), for the earlier-state screen.
+  String nameOfKey(Bill b, String pub) {
+    if (pub == identity?.pub) return identity?.name.trim().isNotEmpty == true ? identity!.name : store.me;
+    final g = b.group == null ? null : groupByLocalName(b.group!);
+    return g?.session.knownName(pub) ?? 'Jemand';
+  }
+
   /// Takes the chosen [rows] of an earlier state back into [b] as new changes of this phone (nothing is deleted, the log shows them).
   /// A key that was changed again since, and keys of locked items of others, stay as they are: [UndoResult.partly].
   UndoResult restoreRows(Bill b, List<SnapshotRow> rows) {

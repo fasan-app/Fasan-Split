@@ -13,6 +13,7 @@ import '../collab/service.dart' show UndoResult;
 import '../l10n.dart';
 import '../l10n/tr.dart' show trLang;
 import 'bill_screen.dart' show ReviewScreen;
+import 'snapshot_compare_screen.dart';
 import 'common.dart';
 import 'resume.dart' show ResumeFlow;
 import 'scope.dart';
@@ -344,17 +345,33 @@ Future<void> _restoreDialog(BuildContext context, Bill bill) {
       snapshots: c.snapshotsOfBill(bill),
       who: (s) => c.snapshotWho(bill, s),
       onRestore: (s) => c.restoreSnapshot(bill, s),
+      onOpen: (s) {
+        final de = S.of(context).de;
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => SnapshotCompareScreen(
+            title: c.snapshotWho(bill, s),
+            when: whenShort(context, s.at),
+            grouped: c.groupedSnapshot(bill, s),
+            lockOwner: (pub) => c.nameOfKey(bill, pub),
+            onTake: (rows) => c.restoreRows(bill, rows),
+            onTakeAll: () => _confirmAll(context, de, c.snapshotWho(bill, s), whenShort(context, s.at), () => c.restoreSnapshot(bill, s)),
+          ),
+        ));
+      },
     ),
   );
 }
 
 /// The dialog itself (public so the screenshot test can show it with made-up snapshots).
 class RestoreDialog extends StatelessWidget {
-  const RestoreDialog({super.key, required this.bill, required this.snapshots, required this.who, required this.onRestore});
+  const RestoreDialog({super.key, required this.bill, required this.snapshots, required this.who, required this.onRestore, this.onOpen});
   final Bill bill;
   final Future<List<BillSnapshot>> snapshots;
   final String Function(BillSnapshot) who;
   final void Function(BillSnapshot) onRestore;
+
+  /// Opens the item-by-item view of a state (tap on a row). Without it a tap asks to bring back the whole state, as before.
+  final void Function(BillSnapshot)? onOpen;
 
   @override
   Widget build(BuildContext ctx) {
@@ -379,7 +396,13 @@ class RestoreDialog extends StatelessWidget {
                     minVerticalPadding: 12,
                     title: Text('${who(s)} · ${whenShort(ctx, s.at)}'),
                     subtitle: Text(tr('history.restoreSummary', ['${b.items?.length ?? 0}', money(b.effectiveTotal, de: de), [for (final i in (b.items ?? const <BillItem>[]).take(3)) '${i.qty > 1 ? '${i.qty} × ' : ''}${i.name}'].join(', ')])),
+                    trailing: onOpen == null ? null : const Icon(Icons.chevron_right_rounded),
                     onTap: () async {
+                      if (onOpen != null) {
+                        Navigator.pop(ctx);
+                        onOpen!(s);
+                        return;
+                      }
                       final ok = await showDialog<bool>(
                         context: ctx,
                         builder: (c2) => AlertDialog(
@@ -403,5 +426,24 @@ class RestoreDialog extends StatelessWidget {
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('s.close')))],
     );
+  }
+}
+
+/// Asks before the whole earlier state replaces the bill (from the item-by-item screen), then does it and goes back.
+Future<void> _confirmAll(BuildContext context, bool de, String who, String when, VoidCallback doIt) async {
+  String tr(String k, [List<Object> a = const []]) => trLang(de ? 'de' : 'en', k, a);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c2) => AlertDialog(
+      content: Text(tr('history.restoreConfirm', [who, when])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c2, false), child: Text(tr('s.cancel'))),
+        FilledButton(key: const ValueKey('snap-all-yes'), onPressed: () => Navigator.pop(c2, true), child: Text(tr('history.restoreDo'))),
+      ],
+    ),
+  );
+  if (ok == true) {
+    doIt();
+    if (context.mounted) Navigator.pop(context);
   }
 }
