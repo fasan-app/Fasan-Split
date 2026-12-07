@@ -82,8 +82,23 @@ jobs:
             if curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/ort.tgz" https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz && gzip -t "$RUNNER_TEMP/ort.tgz"; then ok=1; break; fi
             echo "ONNX Runtime: Versuch $i fehlgeschlagen ($(wc -c < "$RUNNER_TEMP/ort.tgz" 2>/dev/null) Bytes)"; sleep $((i * 10))
           done
-          [ "$ok" = 1 ] || { echo "::error::ONNX Runtime nicht ladbar"; exit 1; }
-          tar xzf "$RUNNER_TEMP/ort.tgz" -C "$RUNNER_TEMP"
+          if [ "$ok" = 1 ]; then
+            tar xzf "$RUNNER_TEMP/ort.tgz" -C "$RUNNER_TEMP"
+          else
+            # Diagnose (07.12.): was die Release-Seite wirklich anbietet (nur lesend, GITHUB_TOKEN)
+            echo "Release-Dateien laut API:"; gh api repos/microsoft/onnxruntime/releases/tags/v1.22.0 --jq '.assets[].name' || echo "API nicht erreichbar"
+            # Ausweichquelle: offizielles PyPI-Paket derselben Version, enthaelt dieselbe Bibliothek
+            echo "Ausweichquelle: PyPI onnxruntime==1.22.0"
+            mkdir -p "$RUNNER_TEMP/ortwhl" && pip download --no-deps --only-binary=:all: --platform manylinux_2_27_x86_64 --python-version 3.12 -d "$RUNNER_TEMP/ortwhl" onnxruntime==1.22.0 \
+              || { echo "::error::ONNX Runtime nicht ladbar"; exit 1; }
+            unzip -q "$RUNNER_TEMP"/ortwhl/*.whl 'onnxruntime/capi/libonnxruntime*' -d "$RUNNER_TEMP/ortwhl/x"
+            lib="$RUNNER_TEMP/onnxruntime-linux-x64-1.22.0/lib"; mkdir -p "$lib"
+            cp "$RUNNER_TEMP"/ortwhl/x/onnxruntime/capi/libonnxruntime.so.* "$lib/"
+            ln -sf "$(basename "$(ls "$lib"/libonnxruntime.so.* | head -1)")" "$lib/libonnxruntime.so"
+            ls -l "$lib"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Tor
         if: steps.chg.outputs.pruefen == 'true'
