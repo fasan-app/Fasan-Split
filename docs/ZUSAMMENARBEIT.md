@@ -33,7 +33,6 @@ abstimmen. **Vor jeder Arbeit lesen, beim Beginn und Ende jedes Pakets aktualisi
 
 | Kürzel | Paket | Zweig | Dateien/Bereiche | seit |
 |---|---|---|---|---|
-| C | **Früheren Stand ansehen und gezielt übernehmen** (Nutzer 07.12. 02:46): Vergleich Stand gegen jetzt Posten für Posten, Filter nach Person, einzelne Posten übernehmen, klarer Erklärtext; Logik zuerst, Oberfläche erst nach Freigabe eines Entwurfs | `mitarbeit/C-stand-vergleich` | `app/lib/collab/snapshot_compare.dart` (neu), `service_bridge.dart` (restoreRows), `lib/ui/history.dart` (erst nach Freigabe), Tests | 07.12. 02:50 |
 | B | **Priorität 1: Web = App komplett** (Nutzer 06.11. 23:57): offener Scan-Vergleich App/Browser, noch nicht verglichene Bildschirme (Scan, Englisch, Archiv/Papierkorb/Chat), Querformat-Leiste, Bildschirmleser-Aktion Personen-Chip; danach Priorität 2 Leistung | `mitarbeit/B-web-gleich` (von `mitarbeit/erkennung-und-ein-bildschirm`) | `app/test/screens_test.dart`, `app/tool/e2e/screens.js`, Bildschirmdateien nur für belegte Unterschiede | 07.11. 10:00 |
 | B | **Mengen-Posten teilweise zuteilen + Rahmenfarbe, dann vorläufiger Saldo** (Nutzer 07.11. 15:33/15:45, Veröffentlichung heute Abend): `BillItem` Stückzahl je Person, Rahmen offen/teilweise/komplett, Altdaten „teilweise“ | `mitarbeit/B-mengen-posten` (von `mitarbeit/B-web-gleich`) | `app/packages/fasan_core/lib/bill.dart` (Zuteilung), `app/lib/ui/{assign,item_sheet,bill_screen}.dart`, zugehörige Tests, `bill_sync.dart` | 07.11. 15:45 |
 | B (Teilbetrag erledigt 00:40) | **A's offenen Rest abschließen** (Nutzer 06.11. 23:48: „wichtiger als die Erkennung“): Teilzahlung/Ausgleich nach „Fertig heißt“ (App + Browser ansehen), Scan-Vergleich App/Browser, CI-Wackler-Nachweis, danach weiter nach A's Reihenfolge | `mitarbeit/B-a-rest` (von `mitarbeit/erkennung-und-ein-bildschirm`) | `app/lib/ui/groups.dart`, `test/record_payment_test.dart`, `test/screens_test.dart`, `tool/e2e/screens.js` (A pausiert; vor Rückkehr hier melden) | 06.11. 23:55 |
@@ -41,6 +40,7 @@ abstimmen. **Vor jeder Arbeit lesen, beim Beginn und Ende jedes Pakets aktualisi
 
 ## Erledigt (neueste oben)
 
+- 07.12., C: Früheren Stand ansehen und gezielt übernehmen (Register 39) und Währungswechsel (44): ein Kasten je Posten, Haken je Zeile und Kasten, gelöschte/gesperrte Posten, Kasten „Bon“ für die Währung. 553 Tests grün, Web-Zweig und Tor-Zweig grün, App-Bilder `b27b`/`b27c` und Browser `b27b` (ohne Änderungen) gesehen. **Nicht geprüft:** Browser mit Änderungen, Handy, echter Relay, Rendern bei vielen Posten (nur Logik 38 ms bei 400 Posten gemessen).
 - 07.11., B: Erkennung (siehe Protokoll 02:30): Welt 27/72, falsch geprüft 8→4, Tor grün; Teilbetrag fertig (App + Browser angesehen). Nachweise im Protokoll.
 - 06.11. nachts, A: Neuaufbau Schritte 2–6 (Pakete `fasan_core`, `fasan_reader`, Schichten + Wächter, 602 Texte in Tabellen), Bildschirmvergleich
   App/Browser (6 Funde behoben), Rückgängig/Wiederholen, Festbetrag, exakter Ausgleich, „bezahlt“ inkl. Teilbetrag. Volles Tor grün (341 Tests,
