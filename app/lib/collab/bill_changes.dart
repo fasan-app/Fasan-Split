@@ -216,7 +216,12 @@ List<ChangeLine> describeChanges(LwwDoc doc, List<EntryChange> changes) {
             if ((ov == true) == (nv == true)) break;
             add(nv == true ? 'als Rückerstattung markiert' : 'Rückerstattung zurückgenommen', nv == true ? 'marked as refund' : 'refund undone');
           case 'currency':
-            if (nv is String) add('Währung $nv', 'Currency $nv');
+            // „alt → neu“ like the name; null is the home currency, which the log does not know by code
+            if (nv is String) {
+              add(ov is String ? 'Währung $ov → $nv' : 'Währung $nv', ov is String ? 'Currency $ov → $nv' : 'Currency $nv');
+            } else if (ov is String) {
+              add('Währung $ov → Standardwährung', 'Currency $ov → default currency');
+            }
           case 'category':
             add('Kategorie geändert', 'Category changed');
           case 'date':

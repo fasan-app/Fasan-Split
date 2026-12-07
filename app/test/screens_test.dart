@@ -250,6 +250,15 @@ void main() {
           onTake: (_) => UndoResult.done,
           onTakeAll: () {},
         ),
+    // currency of the whole bill in the earlier state (07.12.): own box „Bon“ with home → USD
+    'b27c-stand-waehrung': (_) => SnapshotCompareScreen(
+          title: 'Rosa',
+          when: '03.12., 14:05',
+          grouped: snapfix.groupedWithCurrency(),
+          lockOwner: (_) => 'Pia',
+          onTake: (_) => UndoResult.done,
+          home: 'EUR',
+        ),
     // changed by others (08.11.): counter on the thumbnail, banner in the bill
     'b28-neu-seit-besuch': (_) => Builder(builder: (c) {
           final co = CollabScope.read(c);

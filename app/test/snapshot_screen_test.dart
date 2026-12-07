@@ -94,4 +94,38 @@ void main() {
     // the entry itself and its share go together
     expect({for (final r in taken.single) r.id}.containsAll({'i/i4#itemBack', 's/i4/pb#share'}), isTrue);
   });
+
+  testWidgets('currency of the whole bill: its own box „Bill“, home → USD, one tick, with the note', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final taken = <List<SnapshotRow>>[];
+    await tester.pumpWidget(SplitApp(
+      store: BillStore.memory(),
+      ui: FasanController(settings: const FasanSettings(reduceMotion: true)),
+      home: SnapshotCompareScreen(
+        title: 'Ben',
+        when: '03.12., 14:05',
+        grouped: groupedWithCurrency(),
+        lockOwner: (_) => '?',
+        onTake: (rows) {
+          taken.add(rows);
+          return UndoResult.done;
+        },
+        home: 'EUR',
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('snap-box-currency')), findsOneWidget);
+    expect(find.text('Currency'), findsOneWidget);
+    expect(find.textContaining('EUR', findRichText: true), findsWidgets);
+    expect(find.textContaining('USD', findRichText: true), findsWidgets);
+    expect(find.textContaining('Applies to every item of the bill'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('snap-row-meta/currency#currency')));
+    await tester.pumpAndSettle();
+    // ticked from the start like every other free box
+    await tester.tap(find.byKey(const ValueKey('snap-take')));
+    await tester.pumpAndSettle();
+    expect(taken.single.map((r) => r.kind), contains(SnapshotKind.currency));
+  });
 }

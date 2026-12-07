@@ -353,6 +353,7 @@ Future<void> _restoreDialog(BuildContext context, Bill bill) {
             when: whenShort(context, s.at),
             grouped: c.groupedSnapshot(bill, s),
             lockOwner: (pub) => c.nameOfKey(bill, pub),
+            home: StoreScope.of(context).homeCurrency,
             onTake: (rows) => c.restoreRows(bill, rows),
             onTakeAll: () => _confirmAll(context, de, c.snapshotWho(bill, s), whenShort(context, s.at), () => c.restoreSnapshot(bill, s)),
           ),

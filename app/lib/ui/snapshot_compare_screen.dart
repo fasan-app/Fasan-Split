@@ -15,12 +15,15 @@ import '../l10n/tr.dart' show trLang;
 /// The screen. [grouped] comes from the comparison (service), [lockOwner] turns a public key into a name, [onTake] writes the ticked rows
 /// and says how it went, [onTakeAll] brings the whole earlier state back (the old way, behind a confirmation).
 class SnapshotCompareScreen extends StatefulWidget {
-  const SnapshotCompareScreen({super.key, required this.title, required this.when, required this.grouped, required this.lockOwner, required this.onTake, this.onTakeAll});
+  const SnapshotCompareScreen({super.key, required this.title, required this.when, required this.grouped, required this.lockOwner, required this.onTake, this.onTakeAll, this.home = ''});
   final String title, when;
   final GroupedSnapshot grouped;
   final String Function(String pub) lockOwner;
   final UndoResult Function(List<SnapshotRow> rows) onTake;
   final VoidCallback? onTakeAll;
+
+  /// Code of the home currency (the earlier or the current state may say „home“ instead of a code).
+  final String home;
 
   @override
   State<SnapshotCompareScreen> createState() => _SnapshotCompareScreenState();
@@ -71,7 +74,7 @@ class _SnapshotCompareScreenState extends State<SnapshotCompareScreen> {
               child: _more ? Padding(padding: const EdgeInsets.only(bottom: FasanSpace.xs), child: Text(tr('snap.long'), key: const ValueKey('snap-long'), style: tt.bodyMedium!.copyWith(color: l.textMuted))) : const SizedBox(width: double.infinity),
             ),
             if (g.items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: FasanSpace.xl), child: Text(tr('snap.none'), key: const ValueKey('snap-none'), style: tt.bodyLarge)),
-            for (final i in g.items) _Box(item: i, ticked: _ticked, on: _on(i), onBox: () => _toggleBox(i), onRow: _toggle, lockOwner: widget.lockOwner, de: de),
+            for (final i in g.items) _Box(item: i, ticked: _ticked, on: _on(i), onBox: () => _toggleBox(i), onRow: _toggle, lockOwner: widget.lockOwner, de: de, home: widget.home),
             if (g.unchangedItems > 0) Padding(padding: const EdgeInsets.only(top: FasanSpace.s), child: Text(tr('snap.unchanged', ['${g.unchangedItems}']), key: const ValueKey('snap-unchanged'), style: tt.bodySmall!.copyWith(color: l.textMuted))),
             if (widget.onTakeAll != null)
               Padding(padding: const EdgeInsets.only(top: FasanSpace.m), child: TextButton(key: const ValueKey('snap-all'), style: TextButton.styleFrom(minimumSize: const Size(48, 48), alignment: Alignment.centerLeft, padding: EdgeInsets.zero), onPressed: widget.onTakeAll, child: Text(tr('snap.all')))),
@@ -105,20 +108,21 @@ class _SnapshotCompareScreenState extends State<SnapshotCompareScreen> {
 }
 
 class _Box extends StatelessWidget {
-  const _Box({required this.item, required this.ticked, required this.on, required this.onBox, required this.onRow, required this.lockOwner, required this.de});
+  const _Box({required this.item, required this.ticked, required this.on, required this.onBox, required this.onRow, required this.lockOwner, required this.de, this.home = ''});
   final SnapshotItem item;
   final Set<String> ticked;
   final bool on, de;
   final VoidCallback onBox;
   final void Function(SnapshotRow) onRow;
   final String Function(String) lockOwner;
+  final String home;
 
   @override
   Widget build(BuildContext context) {
     final l = FasanLook.of(context), tt = Theme.of(context).textTheme, err = Theme.of(context).colorScheme.error;
     String tr(String k, [List<Object> a = const []]) => trLang(de ? 'de' : 'en', k, a);
     final i = item, locked = i.locked;
-    final title = i.uid == null ? tr('snap.payer') : i.name;
+    final title = i.isCurrency ? tr('snap.currency') : i.uid == null ? tr('snap.payer') : i.name;
     Widget tick(bool v, VoidCallback f, String label) => Semantics(
           label: label,
           checked: v,
@@ -132,7 +136,7 @@ class _Box extends StatelessWidget {
         opacity: locked ? 0.8 : 1,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
-            key: ValueKey('snap-box-${i.uid ?? 'payer'}'),
+            key: ValueKey('snap-box-${i.uid ?? (i.isCurrency ? 'currency' : 'payer')}'),
             color: l.surfaceAlt,
             padding: const EdgeInsets.only(right: FasanSpace.m),
             constraints: const BoxConstraints(minHeight: 48),
@@ -148,7 +152,8 @@ class _Box extends StatelessWidget {
           else if (i.deleted)
             _DeletedLine(item: i, de: de)
           else ...[
-            for (final r in i.rows) _Line(row: r, on: ticked.contains(r.id), onTap: () => onRow(r), de: de, tick: tick),
+            for (final r in i.rows) _Line(row: r, on: ticked.contains(r.id), onTap: () => onRow(r), de: de, tick: tick, home: home),
+            if (i.isCurrency) Padding(padding: const EdgeInsets.fromLTRB(FasanSpace.m, 0, FasanSpace.m, FasanSpace.s), child: Text(tr('snap.currencyNote'), style: tt.bodySmall!.copyWith(color: l.textMuted))),
             if (i.nowWho.isNotEmpty && i.rows.any((r) => r.kind == SnapshotKind.share))
               Padding(padding: const EdgeInsets.fromLTRB(FasanSpace.m, 0, FasanSpace.m, FasanSpace.s), child: Text(tr('snap.nowWho', [i.nowWho.join(', ')]), style: tt.bodySmall!.copyWith(color: l.textMuted))),
           ],
@@ -171,7 +176,7 @@ class _Chip extends StatelessWidget {
 }
 
 /// What a row says: the label on the left, then the old value (struck through) and the value now.
-(String label, String old, String now) lineOf(SnapshotRow r, bool de) {
+(String label, String old, String now) lineOf(SnapshotRow r, bool de, [String home = '']) {
   String tr(String k, [List<Object> a = const []]) => trLang(de ? 'de' : 'en', k, a);
   String w(Object? v) => v is num && v != 1 ? ' ×${v % 1 == 0 ? v.toInt() : v}' : '';
   final p = r.personName ?? '?';
@@ -185,20 +190,22 @@ class _Chip extends StatelessWidget {
     SnapshotKind.maybe => (tr('snap.maybe'), p, r.now == null ? tr('snap.removed') : p),
     SnapshotKind.payer => (tr('snap.payerLine'), p, r.nowPersonName ?? tr('snap.nobody')),
     SnapshotKind.itemBack => (tr('snap.back'), '', ''),
+    SnapshotKind.currency => (tr('snap.currencyLine'), r.then == '' ? home : '${r.then}', r.now == '' ? home : '${r.now}'),
   };
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.row, required this.on, required this.onTap, required this.de, required this.tick});
+  const _Line({required this.row, required this.on, required this.onTap, required this.de, required this.tick, this.home = ''});
   final SnapshotRow row;
   final bool on, de;
+  final String home;
   final VoidCallback onTap;
   final Widget Function(bool, VoidCallback, String) tick;
 
   @override
   Widget build(BuildContext context) {
     final l = FasanLook.of(context), tt = Theme.of(context).textTheme;
-    final (label, old, now) = lineOf(row, de);
+    final (label, old, now) = lineOf(row, de, home);
     return InkWell(
       key: ValueKey('snap-row-${row.id}'),
       onTap: onTap,

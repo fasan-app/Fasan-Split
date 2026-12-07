@@ -45,3 +45,10 @@ GroupedSnapshot grouped(LwwDoc n) {
   return groupSnapshot(rows, n, lockBy: (k) => lockAllows(n, k, cleo) ? null : (n.get('meta/lock') as String? ?? ((n.get(k) as Map?)?['lock'] as String?) ?? (n.get('i/${itemOfKey(k)}') as Map?)?['lock'] as String?));
 }
 
+
+/// Same bill, but the earlier state still had the home currency and now it is in dollars with a rate (the currency box).
+GroupedSnapshot groupedWithCurrency() {
+  final then = doc(anna, [...earlier(), e('meta/currency', null, 8, anna)]);
+  final n = doc(cleo, [...now().entries, e('meta/currency', 'USD', 30, anna), e('meta/rate', 0.92, 31, anna)]);
+  return groupSnapshot(compareSnapshot(then, n), n);
+}

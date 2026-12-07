@@ -37,6 +37,11 @@ enum SnapshotKind {
 
   /// The whole item entry `i/<item>`: it is gone now (deleted); taking it back puts the entry (without a padlock) back.
   itemBack,
+
+  /// `meta/currency`: the currency of the whole bill (not of one item). [SnapshotRow.then]/[SnapshotRow.now] hold the code, `''` is
+  /// the home currency (nothing entered). Taking it back puts the currency and the rate that went with it (`meta/rate`,
+  /// `meta/rateDate`, in [SnapshotRow.thenWhole]/[SnapshotRow.nowWhole]) back together.
+  currency,
 }
 
 bool _isItemField(SnapshotKind k) => k == SnapshotKind.itemName || k == SnapshotKind.itemAmount || k == SnapshotKind.itemQty;
@@ -128,9 +133,18 @@ int _pos(LwwDoc a, LwwDoc b, String key) {
 List<SnapshotRow> compareSnapshot(LwwDoc then, LwwDoc now, {String? author}) {
   final rows = <(int, int, SnapshotRow)>[];
   for (final e in then.entries) {
-    if (e.value == null) continue;
     if (author != null && e.author != author) continue;
     final k = e.key;
+    if (k == 'meta/currency') {
+      // the home currency is stored as null: an entry that says „home“ is a fact too, so it is listed before the null check
+      final t = e.value is String ? e.value as String : '', n = now.get(k) is String ? now.get(k) as String : '';
+      if (t != n) {
+        Map<String, Object?> rate(LwwDoc d) => {'rate': d.get('meta/rate'), 'rateDate': d.get('meta/rateDate')};
+        rows.add((1 << 30, 0, SnapshotRow(key: k, kind: SnapshotKind.currency, then: t, now: n, author: e.author, ts: e.ts, thenWhole: rate(then), nowWhole: rate(now))));
+      }
+      continue;
+    }
+    if (e.value == null) continue;
     if (k.startsWith('i/') && e.value is Map) {
       final uid = k.substring(2), tw = _strMap(e.value)!, nw = _strMap(now.get(k));
       final nm = _name(then, now, k), pos = _pos(then, now, k);
@@ -207,6 +221,14 @@ List<UndoOp> snapshotOps(Iterable<SnapshotRow> rows) {
     if (r.status == SnapshotStatus.same) continue;
     if (_isItemField(r.kind)) {
       fields.putIfAbsent(r.key, () => []).add(r);
+    } else if (r.kind == SnapshotKind.currency) {
+      // currency and its rate go back together; a key whose value is already the same is left out
+      final t = r.then == '' ? null : r.then, n = r.now == '' ? null : r.now;
+      ops.add(UndoOp(r.key, t, n));
+      for (final f in const ['rate', 'rateDate']) {
+        final tv = r.thenWhole?[f], nv = r.nowWhole?[f];
+        if (jsonEncode(tv) != jsonEncode(nv)) ops.add(UndoOp('meta/$f', tv, nv));
+      }
     } else if (r.kind == SnapshotKind.itemBack) {
       // a deleted item comes back without the padlock it may have had then: nobody gets locked by a restore
       ops.add(UndoOp(r.key, {...?r.thenWhole}..remove('lock'), null));
@@ -229,11 +251,11 @@ List<String> applySnapshotRows(LwwDoc doc, Iterable<SnapshotRow> rows, {bool Fun
 
 String? _nowName(LwwDoc d, String key) => _name(d, d, key);
 
-/// All changed rows that belong to one item (or to the payer), as the screen shows them in one box.
+/// All changed rows that belong to one item (or to the payer, or to the bill's currency), as the screen shows them in one box.
 class SnapshotItem {
   const SnapshotItem({required this.uid, required this.name, required this.rows, required this.deleted, required this.lockBy, required this.nowWho});
 
-  /// Item uid; null for the payer box.
+  /// Item uid; null for the payer box and the currency box (see [isCurrency]).
   final String? uid;
 
   /// Name of the item now (then, if it is gone now).
@@ -252,6 +274,9 @@ class SnapshotItem {
   final List<String> nowWho;
 
   bool get locked => lockBy != null;
+
+  /// The box of the bill's currency (the first box when there is one).
+  bool get isCurrency => rows.any((r) => r.kind == SnapshotKind.currency);
 }
 
 /// The rows of [compareSnapshot] grouped by item, with the unchanged ones left out.
@@ -272,8 +297,10 @@ GroupedSnapshot groupSnapshot(List<SnapshotRow> rows, LwwDoc now, {String? Funct
   final order = <String?>[];
   final byItem = <String?, List<SnapshotRow>>{};
   final seen = <String?>{};
+  // group ids: the item uid, or a marker for the two bill-level boxes (they have no item)
+  String? gid(SnapshotRow r) => switch (r.kind) { SnapshotKind.payer => '\$payer', SnapshotKind.currency => '\$currency', _ => r.itemUid };
   for (final r in rows) {
-    final u = r.kind == SnapshotKind.payer ? null : r.itemUid;
+    final u = gid(r);
     if (seen.add(u)) order.add(u);
     if (r.status != SnapshotStatus.same) byItem.putIfAbsent(u, () => []).add(r);
   }
@@ -282,17 +309,18 @@ GroupedSnapshot groupSnapshot(List<SnapshotRow> rows, LwwDoc now, {String? Funct
   for (final u in order) {
     final rs = byItem[u];
     if (rs == null) {
-      if (u != null) unchanged++;
+      if (u != null && !u.startsWith('\$')) unchanged++;
       continue;
     }
-    final key = u == null ? 'meta/payer' : 'i/$u';
-    final shares = u == null
+    final billLevel = u == null || u.startsWith('\$');
+    final key = u == '\$currency' ? 'meta/currency' : billLevel ? 'meta/payer' : 'i/$u';
+    final shares = billLevel
         ? const <String>[]
         : [for (final k in now.keys('s/$u/')) if (now.get(k) != null) (_name(now, now, 'p/${k.split('/').last}') ?? '?')];
     final firstItem = rs.firstWhere((r) => r.itemName != null, orElse: () => rs.first);
     items.add(SnapshotItem(
-      uid: u,
-      name: u == null ? '' : (_nowName(now, 'i/$u') ?? firstItem.itemName ?? '?'),
+      uid: billLevel ? null : u,
+      name: billLevel ? '' : (_nowName(now, 'i/$u') ?? firstItem.itemName ?? '?'),
       rows: rs,
       deleted: rs.any((r) => r.kind == SnapshotKind.itemBack),
       lockBy: lockBy?.call(key),
