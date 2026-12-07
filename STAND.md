@@ -1272,3 +1272,9 @@ Formattafel (erfundene Bons: lang, kurz, quer fotografiert, A4 dicht, Kartenbele
 ## 14.11. 15:34 Nutzer: nicht selbstständig verwerfen; alle Entwürfe, die „auch Apple nehmen würde“
 Fehler: ich habe N1/N2/N7 und weitere aus der Auswahl genommen. Entscheidung liegt beim Nutzer. Alle zehn (N1–N10) neu gezeichnet mit robustem Bildplatz (Foto optional,
 fester Ersatz, begradigter Scan statt Foto, Vollansicht nur auf Tipp) und je vier Bildzuständen (gutes Foto, A4 dicht, Querfoto, ohne Bild). Auswahl durch den Nutzer offen.
+
+## 07.12. Paket C: Früheren Stand ansehen und gezielt übernehmen (Sitzung C, Zweig `mitarbeit/C-stand-vergleich`)
+- Befund: Ein Stand (`BillSnapshot`) ist das ganze Bon-Dokument, wie ein Mitglied es zuletzt veröffentlicht hat, und trägt die Einträge der anderen mit ihrem Autor. Daraus lässt sich lesen, wer wo eingetragen war, auch wenn der aktuelle Stand überschrieben ist. Der alte Dialog „Früheren Stand holen“ holt nur den GANZEN Zettel zurück und zeigt nur Anzahl, Summe und drei Namen.
+- Gebaut (nur Logik, nichts geschrieben beim Ansehen): `collab/snapshot_compare.dart` (`compareSnapshot` mit Filter nach Person, `authorsOf`, `applySnapshotRows` über `applyUndo`: Neueres und gesperrte Posten bleiben), im Dienst `compareWithSnapshot` und `restoreRows`. Tests: `snapshot_compare_test` (8), `restore_rows_test` (Dienst mit Relay im Arbeitsspeicher). Analyse ohne neue Meldung (13 Hinweise vorher wie nachher).
+- **Offen:** Oberfläche (Vorschau je Stand, Auswahl einzelner Posten, Erklärtext, Tutorial/Tipp) erst nach Entwurf und Freigabe des Nutzers; Pflichtlektüre dafür noch nicht gelesen (Schritt 0). Register 39–43 in `docs/ANFORDERUNGEN.md`.
+- Nicht geprüft: Verhalten im Browser und auf dem Handy, echte Relays (nur Relay im Arbeitsspeicher), Leistung.

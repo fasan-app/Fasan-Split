@@ -29,6 +29,7 @@ import 'keys.dart';
 import 'nostr.dart';
 import 'notes.dart';
 import 'pairing.dart';
+import 'snapshot_compare.dart';
 import 'photo_sync.dart';
 
 export 'nostr.dart' show defaultRelays;

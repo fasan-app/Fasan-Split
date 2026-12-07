@@ -50,6 +50,29 @@ extension CollabServiceBridge on CollabService {
     store.upsert(b);
   }
 
+  /// What an earlier state [s] of [b] had entered, next to the state now, item by item (read-only, nothing is written).
+  /// [author]: only the entries that this public key wrote in [s]. Empty if the bill is not in a group.
+  List<SnapshotRow> compareWithSnapshot(Bill b, BillSnapshot s, {String? author}) {
+    final g = b.group == null ? null : groupByLocalName(b.group!);
+    return g == null ? const [] : compareSnapshot(s.doc, g.session.doc(GroupSession.bill(b.id)), author: author);
+  }
+
+  /// Takes the chosen [rows] of an earlier state back into [b] as new changes of this phone (nothing is deleted, the log shows them).
+  /// A key that was changed again since, and keys of locked items of others, stay as they are: [UndoResult.partly].
+  UndoResult restoreRows(Bill b, List<SnapshotRow> rows) {
+    final g = b.group == null ? null : groupByLocalName(b.group!);
+    final todo = rows.where((r) => r.status != SnapshotStatus.same).toList();
+    if (g == null || todo.isEmpty) return UndoResult.nothing;
+    final id = GroupSession.bill(b.id), doc = g.session.doc(id), me = identity?.pub;
+    final skipped = applySnapshotRows(doc, todo, allow: me == null ? null : (k) => lockAllows(doc, k, me, adminPub: g.secret.adminPub));
+    if (skipped.length >= todo.length) return UndoResult.nothing;
+    g.session.touch(id);
+    _saveDoc(g, id);
+    BillSync.read(doc, id: b.id, into: b);
+    store.upsert(b);
+    return skipped.isEmpty ? UndoResult.done : UndoResult.partly;
+  }
+
   /// Takes a change back (Nutzer 12.11.: Saldo-Verlauf, „rückgängig machbar“): the values it replaced go into the bill document
   /// again, as a new change of this phone that everybody sees in the history. Keys that were changed again since, or that a
   /// padlock protects, stay as they are.
