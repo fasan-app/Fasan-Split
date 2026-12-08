@@ -16,7 +16,7 @@ const Map<String, String> tipsEn = {
   'tip.colors': 'The frame shows how much is assigned: red open, amber partial, green complete. “Only open items” shows only what is still missing.',
   'tip.people': 'The “Settlement” tab already shows who owes whom while you are still entering.',
   'tip.autosave': 'You never have to save: everything is saved right away. “Continue later” only closes the bill.',
-  'tip.history': 'In the menu (⋮) of a bill, a group and in the profile you find the history: who changed what. A bill mixed up? At the top of its history you can view an earlier state and take back single changes.',
+  'tip.history': 'In the menu (⋮) of a bill, a group and in the profile you find the history: who changed what. Each item has a card there with its current name; “All steps” shows every single change. A bill mixed up? At the top of its history you can view an earlier state and take back single changes.',
   'tip.balance': 'In the profile, “How your balance adds up” shows every bill with plus and minus at a glance.',
   'tip.backup': 'Back up your data in the profile with “Save a backup”. With a password the file may go to the cloud.',
   'tip.groupsearch': 'In a group, search at the top for items, people and “Paid”. The status buttons also apply to the “Paid by” row.',

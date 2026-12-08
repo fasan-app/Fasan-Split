@@ -7,6 +7,7 @@ import 'package:fasan_ui/fasan_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../collab/bill_changes.dart';
+import '../collab/history_digest.dart';
 import '../collab/group.dart' show BillSnapshot;
 import '../collab/ledger.dart';
 import '../collab/service.dart' show UndoResult;
@@ -121,21 +122,13 @@ class _ChangesList extends StatelessWidget {
     if (changes.isEmpty) {
       return _empty(context, 'history.emptyChanges');
     }
-    // the same change repeated one after another (somebody toggles a person on and off) is one line with a count
-    final rows = <(ChangeRecord, int)>[];
-    for (final r in changes) {
-      final last = rows.isEmpty ? null : rows.last;
-      if (last != null && last.$1.whoKey == r.whoKey && last.$1.billId == r.billId && last.$1.at.difference(r.at).abs() < const Duration(minutes: 30) && _sameText(last.$1, r)) {
-        rows[rows.length - 1] = (last.$1, last.$2 + 1);
-      } else {
-        rows.add((r, 1));
-      }
-    }
+    final bills = {for (final b in StoreScope.read(context).bills) b.id: b};
+    final sessions = digestChanges(changes, currentName: (billId, uid) => bills[billId]?.its.where((x) => x.uid == uid).firstOrNull?.name);
     final oldApp = staleAppOf(changes);
     final lead = oldApp == null ? 0 : 1;
     return ListView.separated(
       padding: EdgeInsets.fromLTRB(FasanSpace.l, FasanSpace.s, FasanSpace.l, 40 + MediaQuery.paddingOf(context).bottom),
-      itemCount: rows.length + lead,
+      itemCount: sessions.length + lead,
       separatorBuilder: (_, _) => Divider(height: 1, color: l.hairline),
       itemBuilder: (_, i) {
         if (lead == 1 && i == 0) {
@@ -145,11 +138,11 @@ class _ChangesList extends StatelessWidget {
             child: Text(trLang(de ? 'de' : 'en', 'history.oldApp', [oldApp!]), style: tt.bodyMedium!.copyWith(color: Theme.of(context).colorScheme.error)),
           );
         }
-        final (r, times) = rows[i - lead];
+        final s = sessions[i - lead], r = s.first;
         final mine = r.whoKey == c.identity?.pub;
         final who = mine ? trLang(de ? 'de' : 'en', 'history.you') : r.who;
         final where = [if (showBill) r.title, if (showGroup) c.groups[r.group]?.localName].whereType<String>().join(' · ');
-        // everything is a link (Nutzer 11.11.): the entry opens the bill, a line about an item opens it at that item
+        // everything is a link (Nutzer 11.11.): the header opens the bill, a card or a line about an item opens it at that item
         void open(String? itemUid) => openBillAt(context, r.billId, itemUid);
 
         return Padding(
@@ -165,13 +158,14 @@ class _ChangesList extends StatelessWidget {
                 ]),
               ),
             ),
-            for (final line in r.lines)
+            for (final it in s.items) _ItemCard(key: Key('hist-card-${it.uid}'), item: it, onOpen: () => open(it.uid)),
+            for (final line in s.billLines)
               InkWell(
-                onTap: () => open(line.item),
+                onTap: () => open(null),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(children: [
-                    Expanded(child: Text('• ${line.text(de)}${times > 1 ? '  ×$times' : ''}', style: tt.bodyMedium)),
+                    Expanded(child: Text('• ${line.text(de)}', style: tt.bodyMedium)),
                     Icon(Icons.chevron_right_rounded, size: 18, color: l.textMuted),
                   ]),
                 ),
@@ -183,7 +177,84 @@ class _ChangesList extends StatelessWidget {
   }
 }
 
-bool _sameText(ChangeRecord a, ChangeRecord b) => a.lines.length == b.lines.length && [for (var i = 0; i < a.lines.length; i++) a.lines[i].de == b.lines[i].de].every((x) => x);
+/// One item of a session (Entwurf A): the name it has now, the merged changes, and the single steps behind a tap.
+class _ItemCard extends StatefulWidget {
+  const _ItemCard({super.key, required this.item, required this.onOpen});
+  final DigestItem item;
+  final VoidCallback onOpen;
+
+  @override
+  State<_ItemCard> createState() => _ItemCardState();
+}
+
+class _ItemCardState extends State<_ItemCard> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final de = S.of(context).de, l = FasanLook.of(context), tt = Theme.of(context).textTheme;
+    final lang = de ? 'de' : 'en';
+    final it = widget.item;
+    String two(int v) => v.toString().padLeft(2, '0');
+    String text(DigestLine d) {
+      if (d.plain != null) return d.plain!.text(de);
+      int? cents(String v) => int.tryParse(v);
+      String m(String v) => money(cents(v) ?? 0, de: de);
+      return switch (d.kind) {
+        ChangeKind.name => trLang(lang, 'history.d.name', [d.a, d.b]),
+        ChangeKind.qty => trLang(lang, 'history.d.qty', [d.a, d.b]),
+        ChangeKind.amount => trLang(lang, 'history.d.amt', [m(d.a), m(d.b)]),
+        ChangeKind.on => trLang(lang, 'history.d.on', [d.a]),
+        ChangeKind.off => trLang(lang, 'history.d.off', [d.a]),
+        ChangeKind.added => trLang(lang, 'history.d.new', [(int.tryParse(d.b) ?? 1) > 1 ? '${d.b} × ${m(d.a)}' : m(d.a)]),
+        _ => trLang(lang, 'history.d.del'),
+      };
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: FasanSpace.xs),
+      decoration: BoxDecoration(border: Border.all(color: l.hairline), borderRadius: BorderRadius.circular(FasanRadius.m)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        InkWell(
+          onTap: widget.onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(FasanSpace.m, FasanSpace.s, FasanSpace.s, FasanSpace.s),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (it.name != null) Text(it.name!, style: tt.titleSmall),
+                  for (final d in it.lines) Text(text(d), style: tt.bodyMedium),
+                ]),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: l.textMuted),
+            ]),
+          ),
+        ),
+        if (it.hasMore) ...[
+          InkWell(
+            key: Key('hist-steps-${it.uid}'),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: FasanSpace.m, vertical: FasanSpace.s),
+              child: Row(children: [
+                Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18, color: l.textMuted),
+                const SizedBox(width: FasanSpace.xs),
+                Text(_open ? trLang(lang, 'history.stepsLess') : trLang(lang, 'history.steps', [it.steps.length]), style: tt.bodySmall!.copyWith(color: l.textMuted)),
+              ]),
+            ),
+          ),
+          if (_open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(FasanSpace.m, 0, FasanSpace.m, FasanSpace.s),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final st in it.steps) Text('${two(st.at.hour)}:${two(st.at.minute)}  ${st.line.text(de)}', style: tt.bodySmall!.copyWith(color: l.textMuted)),
+              ]),
+            ),
+        ],
+      ]),
+    );
+  }
+}
 
 class _CostList extends StatelessWidget {
   const _CostList({required this.entries, required this.perGroup});

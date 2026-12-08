@@ -11,12 +11,21 @@ import 'lww.dart';
 
 /// One line of a record, German and English.
 class ChangeLine {
-  const ChangeLine(this.de, this.en, {this.item});
+  const ChangeLine(this.de, this.en, {this.item, this.d});
   final String de, en;
+
+  /// Structured form of the line for the readable history (Nutzer 08.12.): `k` = kind (see [ChangeKind]), `a`/`b` = before/after,
+  /// `n` = name of the item when it happened. Null on lines written before 08.12.: they stay plain sentences.
+  final Map<String, String>? d;
 
   /// uid of the item the line is about (the history opens the bill at that item), null otherwise.
   final String? item;
   String text(bool german) => german ? de : en;
+}
+
+/// Kinds of structured lines ([ChangeLine.d]['k']).
+class ChangeKind {
+  static const name = 'name', qty = 'qty', amount = 'amt', added = 'new', removed = 'del', on = 'on', off = 'off';
 }
 
 /// One value of a bill document that a change replaced: with it the change can be taken back (Nutzer 12.11.: Saldo-Verlauf,
@@ -83,7 +92,7 @@ class ChangeRecord {
         'k': whoKey,
         'rv': rcvAt.millisecondsSinceEpoch,
         if (undo.isNotEmpty) 'u': [for (final o in undo) o.toJson()],
-        'l': [for (final l in lines) [l.de, l.en, if (l.item != null) l.item]],
+        'l': [for (final l in lines) [l.de, l.en, if (l.item != null || l.d != null) l.item, if (l.d != null) l.d]],
       };
 
   static ChangeRecord? fromJson(Object? j) {
@@ -96,7 +105,10 @@ class ChangeRecord {
         title: m['n'] as String,
         who: m['w'] as String,
         whoKey: m['k'] as String,
-        lines: [for (final l in m['l'] as List) ChangeLine((l as List)[0] as String, l[1] as String, item: l.length > 2 ? l[2] as String? : null)],
+        lines: [
+          for (final l in m['l'] as List)
+            ChangeLine((l as List)[0] as String, l[1] as String, item: l.length > 2 ? l[2] as String? : null, d: l.length > 3 && l[3] is Map ? (l[3] as Map).map((k, v) => MapEntry('$k', '$v')) : null)
+        ],
         app: m['a'] as String?,
         rcvAt: m['rv'] == null ? null : DateTime.fromMillisecondsSinceEpoch((m['rv'] as num).toInt()),
         undo: [for (final u in (m['u'] as List?) ?? const []) UndoOp.fromJson(u)],
@@ -130,8 +142,8 @@ List<ChangeLine> describeChanges(LwwDoc doc, List<EntryChange> changes) {
   final out = <ChangeLine>[];
   final seen = <String>{};
   String? ref; // item uid of the entry being described
-  void add(String de, String en) {
-    if (seen.add(de)) out.add(ChangeLine(de, en, item: ref));
+  void add(String de, String en, [Map<String, String>? d]) {
+    if (seen.add(de)) out.add(ChangeLine(de, en, item: ref, d: d));
   }
 
   // item rows first, so that „new item“ comes before who put themselves on it
@@ -148,15 +160,17 @@ List<ChangeLine> describeChanges(LwwDoc doc, List<EntryChange> changes) {
         final o = ov is Map ? ov : null, n = nv is Map ? nv : null;
         if (n != null && o == null) {
           final q = (n['qty'] as num?)?.toInt() ?? 1;
-          add('Posten „${n['name']}“ hinzugefügt (${q > 1 ? '$q × ' : ''}${m((n['amount'] as num).toInt())})', 'Item “${n['name']}” added (${q > 1 ? '$q × ' : ''}${money((n['amount'] as num).toInt(), de: false)})');
+          add('Posten „${n['name']}“ hinzugefügt (${q > 1 ? '$q × ' : ''}${m((n['amount'] as num).toInt())})', 'Item “${n['name']}” added (${q > 1 ? '$q × ' : ''}${money((n['amount'] as num).toInt(), de: false)})',
+              {'k': ChangeKind.added, 'a': '${(n['amount'] as num).toInt()}', 'b': '$q', 'n': '${n['name']}'});
         } else if (n == null && o != null) {
-          add('Posten „${o['name']}“ entfernt', 'Item “${o['name']}” removed');
+          add('Posten „${o['name']}“ entfernt', 'Item “${o['name']}” removed', {'k': ChangeKind.removed, 'n': '${o['name']}'});
         } else if (n != null && o != null) {
           final name = n['name'] as String;
-          if (o['name'] != n['name']) add('Posten „${o['name']}“ heißt jetzt „$name“', 'Item “${o['name']}” is now called “$name”');
-          if (o['qty'] != n['qty']) add('$name: Menge ${o['qty'] ?? 1} → ${n['qty'] ?? 1}', '$name: quantity ${o['qty'] ?? 1} → ${n['qty'] ?? 1}');
+          if (o['name'] != n['name']) add('Posten „${o['name']}“ heißt jetzt „$name“', 'Item “${o['name']}” is now called “$name”', {'k': ChangeKind.name, 'a': '${o['name']}', 'b': name, 'n': name});
+          if (o['qty'] != n['qty']) add('$name: Menge ${o['qty'] ?? 1} → ${n['qty'] ?? 1}', '$name: quantity ${o['qty'] ?? 1} → ${n['qty'] ?? 1}', {'k': ChangeKind.qty, 'a': '${o['qty'] ?? 1}', 'b': '${n['qty'] ?? 1}', 'n': name});
           if (o['amount'] != n['amount']) {
-            add('$name: Betrag ${m((o['amount'] as num).toInt())} → ${m((n['amount'] as num).toInt())}', '$name: amount ${money((o['amount'] as num).toInt(), de: false)} → ${money((n['amount'] as num).toInt(), de: false)}');
+            add('$name: Betrag ${m((o['amount'] as num).toInt())} → ${m((n['amount'] as num).toInt())}', '$name: amount ${money((o['amount'] as num).toInt(), de: false)} → ${money((n['amount'] as num).toInt(), de: false)}',
+                {'k': ChangeKind.amount, 'a': '${(o['amount'] as num).toInt()}', 'b': '${(n['amount'] as num).toInt()}', 'n': name});
           }
         }
       case 's':
@@ -167,9 +181,9 @@ List<ChangeLine> describeChanges(LwwDoc doc, List<EntryChange> changes) {
         final per = it['pu'] == true;
         final ow = ov is num && ov > 0 ? ov : null, nw = nv is num && nv > 0 ? nv : null;
         if (nw != null && ow == null) {
-          add('$who bei „$item“ eingetragen${per ? ' (${_num(nw)} Stück)' : ''}', '$who added to “$item”${per ? ' (${_num(nw)} pcs)' : ''}');
+          add('$who bei „$item“ eingetragen${per ? ' (${_num(nw)} Stück)' : ''}', '$who added to “$item”${per ? ' (${_num(nw)} pcs)' : ''}', {'k': ChangeKind.on, 'a': who, 'n': item});
         } else if (nw == null && ow != null) {
-          add('$who bei „$item“ ausgetragen', '$who removed from “$item”');
+          add('$who bei „$item“ ausgetragen', '$who removed from “$item”', {'k': ChangeKind.off, 'a': who, 'n': item});
         } else if (nw != null && ow != null && nw != ow) {
           add(per ? '$who bei „$item“: ${_num(ow)} → ${_num(nw)} Stück' : 'Anteil von $who bei „$item“ geändert', per ? '$who on “$item”: ${_num(ow)} → ${_num(nw)} pcs' : '$who’s share of “$item” changed');
         }

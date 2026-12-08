@@ -301,6 +301,28 @@ void main() {
             ]);
           return const HistoryScreen.all();
         }),
+    // readable history (08.12., Entwurf A): one card per item, rename chain, price, person put on and off again = result only
+    'b31c-verlauf-karten': (_) => Builder(builder: (c) {
+          final co = CollabScope.read(c);
+          final now = DateTime.now();
+          ChangeLine nm(String a, String b) => ChangeLine('Posten „$a“ heißt jetzt „$b“', 'Item “$a” is now called “$b”', item: 'u1', d: {'k': ChangeKind.name, 'a': a, 'b': b, 'n': b});
+          ChangeLine on(bool v) => ChangeLine('Ben ${v ? 'ein' : 'aus'}getragen', 'Ben', item: 'u1', d: {'k': v ? ChangeKind.on : ChangeKind.off, 'a': 'Ben', 'n': 'Cola 0,5'});
+          co.changeLog
+            ..clear()
+            ..addAll([
+              ChangeRecord(at: now.subtract(const Duration(minutes: 3)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Hugo', whoKey: 'k1', lines: [on(true)]),
+              ChangeRecord(at: now.subtract(const Duration(minutes: 4)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Hugo', whoKey: 'k1', lines: [on(false)]),
+              ChangeRecord(at: now.subtract(const Duration(minutes: 5)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Hugo', whoKey: 'k1', lines: [
+                ChangeLine('Cola 0,5: Betrag 2,80 € → 3,20 €', 'x', item: 'u1', d: {'k': ChangeKind.amount, 'a': '280', 'b': '320', 'n': 'Cola 0,5'}),
+              ]),
+              ChangeRecord(at: now.subtract(const Duration(minutes: 6)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Hugo', whoKey: 'k1', lines: [nm('Co', 'Cola 0,5')]),
+              ChangeRecord(at: now.subtract(const Duration(minutes: 6, seconds: 4)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Hugo', whoKey: 'k1', lines: [nm('C', 'Co')]),
+              ChangeRecord(at: now.subtract(const Duration(minutes: 6, seconds: 8)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Hugo', whoKey: 'k1', lines: [nm('Cola', 'C')]),
+              ChangeRecord(at: now.subtract(const Duration(minutes: 6, seconds: 20)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Hugo', whoKey: 'k1', lines: [on(true)]),
+              ChangeRecord(at: now.subtract(const Duration(hours: 2)), group: 'x', billId: 'nb', title: 'Strandbar Erfunden', who: 'Rosa', whoKey: 'k2', lines: const [ChangeLine('Summe 86,90 € → 90,00 €', 'Total 86.90 € → 90.00 €')]),
+            ]);
+          return const HistoryScreen.all();
+        }),
     // balance history (12.11.): rows are links; the sheet shows cause, device, before/after, open and undo (Nutzer 12.11.)
     'b32-saldo-verlauf': (_) => Builder(builder: (c) {
           final co = CollabScope.read(c);
@@ -400,7 +422,7 @@ void main() {
       }
     },
     'b23-verlauf-kosten': (t) async {
-      await t.tap(find.widgetWithText(Tab, 'Kosten'));
+      await t.tap(find.widgetWithText(Tab, 'Saldo'));
       for (var i = 0; i < 8; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }

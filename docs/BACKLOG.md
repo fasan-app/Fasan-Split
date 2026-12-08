@@ -13,7 +13,7 @@ Sync oder fremde Dienste, nur mit ausdrücklichem Ja · **Nutzer** = braucht ech
 | 1c | Früheren Stand ansehen und gezielt übernehmen, inkl. Währung | **erledigt 07.12., live** (Register 39, 44); offen: Browser-Bild des Kastens „Bon“, Handy | – |
 
 ## 2. Verlauf (Nutzer 07.12.)
-| 2a | Verlauf verständlich: „×4“, Umbenennen je Tastendruck als ein Eintrag, „Neuigkeiten“ lesbar und antippbar | offen | Entwurf |
+| 2a | Verlauf verständlich: „×4“, Umbenennen je Tastendruck als ein Eintrag, „Neuigkeiten“ lesbar und antippbar | teilweise: gebaut (Karte je Posten, Kette, Ergebnis statt Hin und Her), Browser-Bild und live fehlen; „Neuigkeiten“ lesbar noch offen | Entwurf A bestätigt 08.12. |
 | 2b | Gemeinsamer, durchsichtiger Verlauf aller Mitglieder (wer, was, alt → neu) | offen | Entwurf |
 | 2c | Änderung antippen → alt und neu vergleichen, bestätigen, Nachricht dazu (08.11. 11:25) | offen; Teile in 1c | Entwurf |
 
