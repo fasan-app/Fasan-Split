@@ -32,6 +32,8 @@ import 'item_sheet.dart';
 import 'marquee_text.dart';
 import 'payers.dart';
 import 'person_picker.dart';
+import 'bill_head.dart';
+import 'bill_members.dart';
 import 'when_where.dart';
 import 'shape_tokens.dart';
 import 'pulse_focus.dart';
@@ -82,7 +84,6 @@ class ReviewScreen extends StatefulWidget {
 class _ReviewScreenState extends State<ReviewScreen> {
   bool _onlyOpen = false;
   bool? _detailsOpen; // null = automatic: open only while the bill is still empty (Nutzer 11.11.: items first)
-  late final _purpose = TextEditingController(text: widget.bill.purpose);
   late final _total = TextEditingController(text: widget.bill.total == null ? '' : money(widget.bill.total!, de: context.langCode == 'de'));
 
   Bill get b => widget.bill;
@@ -112,7 +113,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   @override
   void dispose() {
-    _purpose.dispose();
     _total.dispose();
     super.dispose();
   }
@@ -171,6 +171,80 @@ class _ReviewScreenState extends State<ReviewScreen> {
     setState(() {});
   }
 
+  /// Sheet „Beteiligte“ (Nutzer 08.12.).
+  Future<void> _openMembers() {
+    final collab = CollabScope.read(context);
+    return showMembersSheet(
+      context,
+      b,
+      MembersActions(
+        groupName: b.group == null ? null : collab.groups[b.group]?.localName,
+        suggestions: _suggestions,
+        moneyOf: (c) => money(c, de: context.langCode == 'de'),
+        onSelect: (i) => setState(() => _active = _active == i ? null : i),
+        onPayer: (i) => setState(() {
+          b.paid.clear();
+          b.payer = i;
+        }),
+        onAllOpen: (i) => setState(() {
+          for (final it in b.its.where((x) => !x.assigned)) {
+            it.setOnly(i);
+          }
+        }),
+        onRemove: _removePerson,
+        onAdd: _addPerson,
+        onAddNames: (names) {
+          var any = false;
+          for (final n in names) {
+            any = addPersonTo(b, n) || any;
+          }
+          if (any) FasanHaptics.of(context).confirm();
+          setState(() {});
+        },
+      ),
+    );
+  }
+
+  /// Removing a person asks with the consequences and offers „Rückgängig“ (same person, same shares; Nutzer 08.12.).
+  Future<void> _removePerson(int i) async {
+    if (i < 0 || i >= b.ps.length) return;
+    final name = b.ps[i].name;
+    final n = b.its.where((it) => (it.shares[i] ?? 0) > 0).length;
+    final money0 = b.perPerson()[i] ?? 0, wasPayer = b.payer == i || (b.paid[i] ?? 0) > 0;
+    final de = context.langCode == 'de';
+    if (n > 0 || wasPayer) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(n > 0 ? ctx.tr('members.removeAsk', [name, n, money(money0, de: de)]) : ctx.tr('members.removeAskPayer', [name])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.tr('s.cancel'))),
+            FilledButton(key: const ValueKey('remove-confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(ctx.tr('person.remove'))),
+          ],
+        ),
+      );
+      if (ok != true || !mounted || i >= b.ps.length || b.ps[i].name != name) return;
+    }
+    final gone = b.removePersonKeep(i);
+    if (gone == null) return;
+    setState(() {
+      _active = null;
+      b.checked = false;
+    });
+    showNote(
+      context,
+      context.tr('members.removed', [name]),
+      actionLabel: context.tr('bill.undo'),
+      onAction: () {
+        if (!mounted) return;
+        setState(() {
+          b.restorePerson(gone);
+          b.checked = false;
+        });
+      },
+    );
+  }
+
   /// Group members that are not on this bill yet (names), or – without a group – recent names.
   List<String> _suggestions() {
     final collab = CollabScope.read(context), store = StoreScope.read(context);
@@ -212,11 +286,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
           for (final it in b.its.where((x) => !x.assigned)) {
             it.setOnly(i);
           }
-        case 'remove':
-          removePersonFrom(b, i);
-          _active = null;
       }
     });
+    if (choice == 'remove') await _removePerson(i);
   }
 
   Future<void> _openItem(BillItem it) async {
@@ -407,7 +479,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
       showNote(context, problem);
       return;
     }
-    b.purpose = _purpose.text.trim();
     b.step = 4;
     StoreScope.read(context).upsert(b);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => PayScreen(bill: b)));
@@ -430,6 +501,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       title: context.tr('bill.title'),
       step: 1,
       showStep: false,
+      showReceiptButton: false,
       bill: b,
       actions: [
         IconButton(tooltip: context.tr('bill.undo'), icon: const Icon(Icons.undo_rounded), onPressed: store.canUndo(b) ? () => _step(-1) : null),
@@ -520,41 +592,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             child: Opacity(
               opacity: CollabScope.of(context).lockedAgainstMe(b, b.lockBy) || !CollabScope.of(context).mayEditBill(b) ? 0.55 : 1,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // head: purpose and total on one row; the total is the only big number on the screen
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              flex: 3,
-              child: TextField(
-                controller: _purpose,
-                decoration: InputDecoration(labelText: context.tr('bill.purpose'), hintText: t.purposeHint, isDense: true),
-                style: tt.titleMedium,
-                textInputAction: TextInputAction.next,
-                onChanged: (v) {
-                  b.purpose = v.trim();
-                  StoreScope.read(context).upsert(b);
-                },
-              ),
-            ),
-            const SizedBox(width: FasanSpace.s),
-            Expanded(
-              flex: 2,
-              child: TextField(
-                controller: _total,
-                textAlign: TextAlign.end,
-                decoration: InputDecoration(labelText: context.tr('bill.total'), suffixText: sign, isDense: true),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: tt.titleMedium!.copyWith(fontWeight: FontWeight.w800),
-                onChanged: (v) {
-                  setState(() {
-                    b.total = parseMoney(v);
-                    b.checked = false;
-                  });
-                  _alignSigns();
-                },
-              ),
-            ),
-          ]),
-          // one quiet line with the details; tap opens them (category, currency, date, place). Items come first (Nutzer 11.11.)
+          // head (Nutzer 08.12., Entwurf A4): miniature of the receipt, name, details line, total – no labels
           Builder(builder: (context) {
             final open = _detailsOpen ?? b.its.isEmpty;
             final c = categoryById(b.category);
@@ -567,18 +605,35 @@ class _ReviewScreenState extends State<ReviewScreen> {
               if ((b.placeAddress ?? '').trim().isNotEmpty) b.placeAddress!.trim(),
             ].join(' · ');
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              InkWell(
-                key: const ValueKey('bill-details'),
-                onTap: () => setState(() => _detailsOpen = !open),
-                borderRadius: BorderRadius.circular(l.rInner),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: l.minTap),
-                  child: Row(children: [
-                    Icon(c?.icon ?? Icons.category_outlined, size: 18, color: c?.color ?? l.textMuted),
-                    const SizedBox(width: FasanSpace.s),
-                    Expanded(child: Text(line, style: tt.bodySmall!.copyWith(color: l.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: l.textMuted),
-                  ]),
+              BillHead(
+                bill: b,
+                total: _total,
+                sign: sign,
+                onName: (v) {
+                  setState(() => b.purpose = v);
+                  StoreScope.read(context).upsert(b);
+                },
+                onTotal: (v) {
+                  setState(() {
+                    b.total = parseMoney(v);
+                    b.checked = false;
+                  });
+                  _alignSigns();
+                },
+                // one quiet line with the details; tap opens them (category, currency, date, place). Items come first (Nutzer 11.11.)
+                details: InkWell(
+                  key: const ValueKey('bill-details'),
+                  borderRadius: BorderRadius.circular(l.rInner),
+                  onTap: () => setState(() => _detailsOpen = !open),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: l.minTap - 8),
+                    child: Row(children: [
+                      Icon(c?.icon ?? Icons.category_outlined, size: 18, color: c?.color ?? l.textMuted),
+                      const SizedBox(width: FasanSpace.s),
+                      Expanded(child: Text(line, style: tt.bodySmall!.copyWith(color: l.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: l.textMuted),
+                    ]),
+                  ),
                 ),
               ),
               // a currency read from the receipt must be seen without opening the details (Foto 14.11.: it hid behind ▾)
@@ -589,70 +644,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               ],
             ]);
           }),
+          const SizedBox(height: FasanSpace.xs),
 
-          // people: chips of everyone on the bill (tap = „now tap their items“), suggestions, then who paid
-          Wrap(spacing: 4, runSpacing: 0, children: [
-            for (var i = 0; i < b.ps.length; i++)
-              // long press: the same things as a menu (paid, all open items, remove) – tap = their items, x = remove
-              GestureDetector(
-                onLongPress: () => _personMenu(i),
-                child: InputChip(
-                  key: ValueKey('person-$i'),
-                  visualDensity: VisualDensity.compact,
-                  labelPadding: const EdgeInsets.only(right: 2),
-                  avatar: PersonAvatar(name: b.ps[i].name, index: b.ps[i].color, size: 22),
-                  label: MarqueeLabel(b.ps[i].name, style: Theme.of(context).chipTheme.labelStyle ?? tt.labelLarge),
-                  selected: active == i,
-                  showCheckmark: false,
-                  selectedColor: l.accent.withValues(alpha: 0.25),
-                  onPressed: () => setState(() => _active = active == i ? null : i),
-                  onDeleted: () {
-                    removePersonFrom(b, i);
-                    setState(() => _active = null);
-                  },
-                ),
-              ),
-            ActionChip(
-              key: const ValueKey('add-person'),
-              visualDensity: VisualDensity.compact,
-              avatar: const Icon(Icons.person_add_alt_rounded, size: 18),
-              label: Text(context.tr('bill.addPerson')),
-              onPressed: _addPerson,
-            ),
-          ]),
-          if (suggestions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: FasanSpace.xs),
-              child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-                if (b.group != null && suggestions.length >= 2)
-                  ActionChip(
-                    key: const ValueKey('suggest-all'),
-                    visualDensity: VisualDensity.compact,
-                    avatar: const Icon(Icons.groups_2_outlined, size: 18),
-                    label: Text(context.tr('bill.allFromGroup')),
-                    onPressed: () {
-                      for (final n in suggestions) {
-                        addPersonTo(b, n);
-                      }
-                      FasanHaptics.of(context).confirm();
-                      setState(() {});
-                    },
-                  ),
-                if (b.group != null && suggestions.length >= 2) const SizedBox(width: 4),
-                for (final n in suggestions)
-                  Padding(padding: const EdgeInsets.only(right: 4), child: ActionChip(
-                    key: ValueKey('suggest-$n'),
-                    visualDensity: VisualDensity.compact,
-                    label: Text('+ $n'),
-                    onPressed: () {
-                      if (addPersonTo(b, n)) {
-                        FasanHaptics.of(context).tap();
-                        setState(() {});
-                      }
-                    },
-                  )),
-              ])),
-            ),
+          // people on ONE line (Nutzer 08.12.); everything else is in the sheet „Beteiligte“
+          MembersRow(bill: b, activeIndex: active, onOpen: _openMembers, onAdd: _addPerson, hasSuggestions: b.ps.isEmpty && _suggestions().isNotEmpty),
           if (active != null)
             Container(
               margin: const EdgeInsets.only(top: FasanSpace.s),
@@ -735,26 +730,31 @@ class _ReviewScreenState extends State<ReviewScreen> {
               ),
             ),
           ],
-          // items
+          // items: the count, open suggestions and the filter in ONE line (Nutzer 08.12.); the sum of the items only when it
+          // differs from the total of the receipt
           const SizedBox(height: FasanSpace.m),
-          Row(children: [
+          Wrap(spacing: 6, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
             FasanLabel('${context.tr('bill.items')} · ${b.its.length}'),
-            const SizedBox(width: FasanSpace.s),
-            // a very long amount shrinks instead of overflowing the row
-            Expanded(child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: Money(b.itemSum, style: tt.bodyMedium)))),
-          ]),
-          // only the items that still have something nobody has (Nutzer 07.11.; same idea on the lists and in the group)
-          if (b.its.isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilterChip(
+            if (b.its.any((x) => x.maybe.isNotEmpty))
+              ActionChip(
+                key: const ValueKey('maybe-open'),
+                avatar: const Icon(Icons.help_outline_rounded, size: 18),
+                label: Text(context.trn('bill.maybeOpen', b.its.where((x) => x.maybe.isNotEmpty).length)),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _openItem(b.its.firstWhere((x) => x.maybe.isNotEmpty)),
+              ),
+            if (b.its.isNotEmpty)
+              FilterChip(
+                key: const ValueKey('only-open'),
                 avatar: const Icon(Icons.filter_alt_outlined, size: 18),
                 label: Text(context.tr(_onlyOpen ? 'filter.allItems' : 'filter.onlyOpen')),
                 selected: _onlyOpen,
                 visualDensity: VisualDensity.compact,
                 onSelected: (v) => setState(() => _onlyOpen = v),
               ),
-            ),
+            if (b.total == null || b.difference != 0)
+              Padding(key: const ValueKey('items-sum'), padding: const EdgeInsets.only(left: FasanSpace.xs), child: FittedBox(fit: BoxFit.scaleDown, child: Money(b.itemSum, style: tt.bodyMedium))),
+          ]),
           const SizedBox(height: FasanSpace.xs),
           if (_onlyOpen && b.its.every((x) => x.fill == ItemFill.complete))
             Padding(padding: const EdgeInsets.symmetric(vertical: FasanSpace.m), child: Text(context.tr('filter.allAssigned'), style: tt.bodyMedium)),

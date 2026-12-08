@@ -625,6 +625,41 @@ class Bill {
     paid = {for (final e in paid.entries) if (e.key != idx) (e.key > idx ? e.key - 1 : e.key): e.value};
   }
 
+  /// Like [removePerson], but hands back what was taken away, so [restorePerson] can put the same person (same uid) back with
+  /// every share, fixed amount, „maybe“ entry, the payer role and the paid amount (Nutzer 08.12.: „Rückgängig“ after removing).
+  RemovedPerson? removePersonKeep(int idx) {
+    if (idx < 0 || idx >= ps.length) return null;
+    final r = RemovedPerson(ps[idx], idx, wasPayer: payer == idx, paid: paid[idx], items: {
+      for (final it in its) it: (share: it.shares[idx], fixed: it.fixed[idx], maybe: it.maybe[idx]),
+    });
+    removePerson(idx);
+    return r;
+  }
+
+  /// Puts a person removed with [removePersonKeep] back, at the old place (or at the end when the list became shorter).
+  void restorePerson(RemovedPerson r) {
+    if (ps.any((p) => p.uid == r.person.uid)) return;
+    final idx = r.index.clamp(0, ps.length);
+    Map<int, V> up<V>(Map<int, V> m) => {for (final e in m.entries) (e.key >= idx ? e.key + 1 : e.key): e.value};
+    for (final it in its) {
+      it.shares = up(it.shares);
+      it.fixed = up(it.fixed);
+      it.maybe = up(it.maybe);
+    }
+    if (payer != null && payer! >= idx) payer = payer! + 1;
+    paid = up(paid);
+    ps.insert(idx, r.person);
+    for (final e in r.items.entries) {
+      if (!its.contains(e.key)) continue; // the item was deleted in the meantime
+      final v = e.value;
+      if (v.share != null) e.key.shares[idx] = v.share!;
+      if (v.fixed != null) e.key.fixed[idx] = v.fixed!;
+      if (v.maybe != null) e.key.maybe[idx] = v.maybe!;
+    }
+    if (r.wasPayer && payer == null) payer = idx;
+    if (r.paid != null) paid[idx] = r.paid!;
+  }
+
   /// Sum of the cents that are assigned to someone (plus the spread difference when anything is assigned).
   int get expectedShared {
     final shared = its.where((p) => !p.proportional && p.assigned && p.shares.keys.any((k) => k < ps.length && (p.shares[k] ?? 0) > 0));
@@ -834,4 +869,14 @@ String billCsv(Bill b, {bool de = true}) {
     rows.add([q(b.refund ? (de ? 'Erstattung erhalten von' : 'Refund received by') : (de ? 'Bezahlt von' : 'Paid by')), '', q(people[b.payer!].name), for (var i = 0; i < people.length; i++) ''].join(';'));
   }
   return '﻿${rows.join('\r\n')}\r\n';
+}
+
+/// What [Bill.removePersonKeep] took away from a bill.
+class RemovedPerson {
+  RemovedPerson(this.person, this.index, {required this.wasPayer, required this.paid, required this.items});
+  final Person person;
+  final int index;
+  final bool wasPayer;
+  final int? paid;
+  final Map<BillItem, ({double? share, int? fixed, String? maybe})> items;
 }

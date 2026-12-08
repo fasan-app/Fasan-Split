@@ -161,6 +161,9 @@ void main() {
     // currency read from the receipt (Roadmap 2, 14.11.): the suggestion chip „CHF?“ in the bill head (set by hand here: no real foreign receipt)
     'b35-waehrung-vorschlag': (b) => ReviewScreen(bill: b..currencyGuess = 'CHF'),
     'b02-menue': (b) => ReviewScreen(bill: b),
+    // Entwurf A4 (08.12.): sheet „Beteiligte“ and the name dialog
+    'b36-beteiligte': (b) => ReviewScreen(bill: b),
+    'b37-name-aendern': (b) => ReviewScreen(bill: b),
     'b04-posten-blatt': (b) => ReviewScreen(bill: b),
     'b04v-posten-vllt': (b) => ReviewScreen(bill: b),
     'b04w-liste-vllt': (b) => ReviewScreen(bill: b),
@@ -545,6 +548,16 @@ void main() {
     },
     'b08-person-lang': (t) async {
       await t.longPress(find.text('Pia').first);
+      await t.pump(const Duration(milliseconds: 600));
+    },
+    'b36-beteiligte': (t) async {
+      await t.tap(find.byKey(const ValueKey('members-row')));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 600));
+    },
+    'b37-name-aendern': (t) async {
+      await t.tap(find.byKey(const ValueKey('bill-name')));
+      await t.pump(const Duration(milliseconds: 100));
       await t.pump(const Duration(milliseconds: 600));
     },
     'b04-posten-blatt': (t) async {

@@ -8,6 +8,7 @@ import 'package:fasan_split/ui/home.dart';
 import 'package:fasan_ui/fasan_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'people_helpers.dart';
 import 'package:image/image.dart' as img;
 import 'dart:io';
 import 'package:fasan_split/ui/receipt_view.dart';
@@ -51,15 +52,14 @@ void main() {
     }
     expect(b.ps.map((p) => p.name), ['Anna', 'Jo', 'Mia']);
     // tap a person, then the items they had
-    await tester.tap(find.byKey(const ValueKey('person-0')));
-    await tester.pumpAndSettle();
+    await pickPerson(tester, 0);
     await tester.tap(find.text('Bacalhau'));
     await tester.pumpAndSettle();
     expect(b.its[0].shares, {0: 1});
     await tester.tap(find.text('Bacalhau'));
     await tester.pumpAndSettle();
     expect(b.its[0].shares, isEmpty, reason: 'a second tap takes it back');
-    await tester.tap(find.byKey(const ValueKey('person-0'))); // person no longer active
+    await tester.tap(find.byKey(const ValueKey('active-stop'))); // person no longer active
     await tester.pumpAndSettle();
     // the rest: split everything evenly from the menu
     await tester.tap(find.byIcon(Icons.more_vert_rounded));
@@ -199,7 +199,7 @@ void main() {
     await tester.pumpWidget(SplitApp(store: store, ui: ui, home: ReviewScreen(bill: b)));
     await tester.pumpAndSettle();
     // total empty, item negative: the sign question comes first (paid or refund) – the user instead types the total
-    final totalField = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Total');
+    final totalField = find.byWidgetPredicate((w) => w is TextField && (w.key == const ValueKey('bill-total')));
     await tester.enterText(totalField, '198,00');
     await tester.pumpAndSettle();
     expect(b.total, 19800);

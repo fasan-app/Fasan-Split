@@ -135,7 +135,12 @@ String _num(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixe
 
 /// Sentences for [changes] of the bill document [doc] (state after the changes).
 List<ChangeLine> describeChanges(LwwDoc doc, List<EntryChange> changes) {
-  String person(String puid) => (doc.get('p/$puid') as Map?)?['name'] as String? ?? '?';
+  // a person removed in these very changes is gone from [doc]: the name comes from the entry it replaced (Nutzer 08.12.: never „?“)
+  final goneNames = <String, String>{
+    for (final c in changes)
+      if (c.$2.key.startsWith('p/') && c.$2.value == null && c.$1?.value is Map && (c.$1!.value as Map)['name'] is String) c.$2.key.substring(2): (c.$1!.value as Map)['name'] as String,
+  };
+  String person(String puid) => (doc.get('p/$puid') as Map?)?['name'] as String? ?? goneNames[puid] ?? '?';
   Map? itemOf(String uid) => doc.get('i/$uid') as Map?;
   String itemName(String uid, [Map? old]) => (itemOf(uid)?['name'] ?? old?['name'] ?? '?') as String;
   String m(int c) => money(c);

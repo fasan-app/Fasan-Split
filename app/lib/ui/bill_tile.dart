@@ -29,7 +29,7 @@ import 'shape_tokens.dart';
 /// compares byte lists by identity: each build of a tile (every one that scrolls into view, every list rebuild) decoded the
 /// base64 text and the JPEG again – Firefox/Safari scrolled the list at ~150 ms per frame (Code-Befund 08.11.).
 final Map<String, ({String src, Uint8List bytes})> _thumbCache = {};
-Uint8List _thumbBytes(Bill b) {
+Uint8List billThumbBytes(Bill b) {
   final hit = _thumbCache[b.id];
   if (hit != null && (identical(hit.src, b.thumb) || hit.src == b.thumb)) return hit.bytes;
   final bytes = base64Decode(b.thumb!);
@@ -123,7 +123,7 @@ class BillTile extends StatelessWidget {
               )
             : bill.thumb != null
                 // the preview shared by the group (the photo is on the phone of whoever scanned it)
-                ? ClipRRect(borderRadius: BorderRadius.circular(6), clipBehavior: Clip.hardEdge, child: Image.memory(_thumbBytes(bill), width: 34, height: 44, fit: BoxFit.cover, gaplessPlayback: true))
+                ? ClipRRect(borderRadius: BorderRadius.circular(6), clipBehavior: Clip.hardEdge, child: Image.memory(billThumbBytes(bill), width: 34, height: 44, fit: BoxFit.cover, gaplessPlayback: true))
                 : SizedBox(width: 34, height: 44, child: Icon(failed ? Icons.error_outline_rounded : Icons.receipt_outlined, color: l.textMuted));
     final fill = bill.fill;
     final framed = !waiting && !failed && !bill.settled && bill.its.isNotEmpty;

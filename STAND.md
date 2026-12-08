@@ -4,6 +4,12 @@
 öffentlichem Test-Schlüssel signiert. Internet nur für die Update-Prüfung (GitHub) und auf Tipp OSM im Browser.
 Stand 01.11.2026.
 
+## 08.12. Bon-Ansicht A4 + Blatt „Beteiligte“ (Register 46–49, BACKLOG 3a)
+- Gebaut: Kopf mit Bon-Miniatur (Tipp öffnet den Bon; Symbol aus der Leiste entfernt), Name links (Tipp: Dialog mit Übernehmen/Abbrechen), Summe bündig rechts, ruhige Zeile Kategorie · Datum · Währung ganzbreit darunter; Personen in EINER Zeile (Avatare + Namen/„n Personen“ + Hinzufügen), Blatt „Beteiligte“ (Antippen = Posten dieser Person antippen, Avatar = Profil, ⋮ = Menü des langen Drucks, Suche ab 10, Schnell-Hinzufügen-Chips); „Posten · n“ trägt „n Vorschläge ›“ und Filter, Posten-Summe nur bei Abweichung. Person entfernen: Rückfrage mit Folgen, „Rückgängig“ stellt dieselbe Person mit allen Anteilen her (`removePersonKeep`/`restorePerson`). Verlauf: Name einer gelöschten Person aus dem alten Eintrag, nie „?“.
+- Geprüft: Stresstest (`bill_a4_stress_test.dart`: 0/1/2/8/30 Personen × 360/320 dp × Schrift 100/200 %, lange Namen, riesige Summe, ohne Summe, 400 Posten, 30× entfernen/zurückholen); dabei Überlauf der unteren Leiste bei 320 dp/200 % gefunden und behoben (`common.dart`). Neue Tests `bill_a4_test.dart`, `remove_person_undo_test.dart`, Monkey-Test grün (Dialog-Controller-Fehler behoben). Bildschirmfotos hell/dunkel (b01, b36, b37) angesehen.
+- **Nicht gebaut, wartet auf ausdrückliche Freigabe:** Schlüssel der Person im Bon (`pk/<uid>`) = Änderung der Sync-Regel (Register 50, 25; BACKLOG 5f/1a). Verknüpfung bleibt namensbasiert.
+- Nicht geprüft: echtes iPhone/Safari und S23 (Leistung), Bon ohne Foto in der Digital-Ansicht mit Miniatur.
+
 ## 11.11. 10:04 KLARSTELLUNG: gemeint war die APK, nicht die Web-Entwicklung
 - Nutzer 10:02 „App-Entwicklung außen vor“ hieß: **APK auf Eis** (Beschluss 09.11. 03:20, gilt weiter, keine APK-Updates). **Die Web-Version wird weiter entwickelt.** Meine Pause von 10:02 war ein Missverständnis und ist aufgehoben. Ab jetzt: in Texten „APK“ sagen, wenn die Android-Version gemeint ist; „App“ allein heißt die Web-App.
 - Lokal, noch nicht eingecheckt: Erweiterung des Browser-Tests um den Verbergen-Dialog (wird jetzt geprüft). „Posten geschwärzt“ zurückgestellt; Hashtag erstmal nicht (Nutzer 10:00).

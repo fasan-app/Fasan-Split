@@ -18,7 +18,7 @@ Sync oder fremde Dienste, nur mit ausdrücklichem Ja · **Nutzer** = braucht ech
 | 2c | Änderung antippen → alt und neu vergleichen, bestätigen, Nachricht dazu (08.11. 11:25) | offen; Teile in 1c | Entwurf |
 
 ## 3. Bon-Ansicht umbauen (Register 27d, 26d, 36; am 14.11. fälschlich als erledigt gemeldet)
-| 3a | Personen/Vorschläge belegen bis zu 4 Zeilen vor den Posten; Kopf wie Gruppenübersicht | offen | Entwurf |
+| 3a | Personen/Vorschläge belegen bis zu 4 Zeilen vor den Posten; Kopf wie Gruppenübersicht | gebaut 08.12. (Register 46–49); offen: Schlüssel im Bon nur nach Freigabe (5f) | – |
 
 ## 4. Messung auf echten Geräten (Nutzer: Leistung absolut kritisch, Android und iOS)
 | 4a | iPhone/Safari am echten Gerät (08.11. 12:33, 21:15) – nur WebKit unter Linux gemessen | offen | Nutzer |

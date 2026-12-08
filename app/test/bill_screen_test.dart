@@ -13,6 +13,7 @@ import 'package:fasan_split/ui/marquee_text.dart';
 import 'package:fasan_ui/fasan_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'people_helpers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Bill _bill({String? group, List<String> people = const []}) => Bill(
@@ -187,8 +188,7 @@ void main() {
   testWidgets('Aktive Person: Antippen der Posten schaltet sie um; langes Drücken öffnet das Blatt', (tester) async {
     final b = _bill(people: ['Anna', 'Jo']);
     await _pump(tester, b);
-    await tester.tap(find.byKey(const ValueKey('person-1')));
-    await tester.pumpAndSettle();
+    await pickPerson(tester, 1);
     expect(find.text('Tap the items of Jo'), findsOneWidget);
     await tester.tap(find.textContaining('Pizza'));
     await tester.tap(find.text('Wine'));
@@ -232,12 +232,15 @@ void main() {
     final store = BillStore.memory()..me = 'Pia';
     final b1 = _bill(group: 'Stadt 26');
     await _pump(tester, b1, store: store, collab: a);
+    await openMembers(tester);
     expect(find.byKey(const ValueKey('suggest-Lena')), findsOneWidget);
     expect(find.byKey(const ValueKey('suggest-Pia')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('suggest-all')));
     await tester.pumpAndSettle();
     expect(b1.ps.map((p) => p.name).toSet(), {'Pia', 'Lena'});
     expect(find.byKey(const ValueKey('suggest-all')), findsNothing, reason: 'nobody left to suggest');
+    await tester.tap(find.byKey(const ValueKey('members-done')));
+    await tester.pumpAndSettle();
 
     // bill of the second group: Lena is a friend, not a member → listed, marked, and offered an invitation
     final b2 = _bill(group: 'Hütte', people: ['Pia']);
@@ -296,20 +299,19 @@ void main() {
   testWidgets('Person lang drücken: hat bezahlt, alle offenen Posten, vom Bon entfernen', (tester) async {
     final b = _bill(people: ['Anna', 'Jo']);
     await _pump(tester, b);
-    await tester.longPress(find.byKey(const ValueKey('person-1')));
-    await tester.pumpAndSettle();
+    await personMenu(tester, 1);
     await tester.tap(find.text('Paid'));
     await tester.pumpAndSettle();
     expect(b.payer, 1);
-    await tester.longPress(find.byKey(const ValueKey('person-0')));
-    await tester.pumpAndSettle();
+    await personMenu(tester, 0);
     await tester.tap(find.text('All open items'));
     await tester.pumpAndSettle();
     expect(b.its.every((i) => (i.shares[0] ?? 0) > 0), isTrue);
-    await tester.longPress(find.byKey(const ValueKey('person-0')));
-    await tester.pumpAndSettle();
+    await personMenu(tester, 0);
     expect(find.text('All open items'), findsOneWidget);
     await tester.tap(find.text('Remove from receipt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('remove-confirm'))); // Anna has items: the consequences are asked first
     await tester.pumpAndSettle();
     expect(b.ps.map((p) => p.name), ['Jo']);
     expect(b.payer, 0, reason: 'Jo moved up and is still the payer');
@@ -339,7 +341,7 @@ void main() {
     // Nutzer 06.11.: im Browser zeigte das ⋮-Menü nur einen Eintrag oder gar keinen, der Knopf für Scan/Original/Digital fehlte
     final b = _bill(people: ['Anna']);
     await _pump(tester, b);
-    expect(find.byTooltip('Receipt'), findsOneWidget, reason: 'digitaler Bon geht immer');
+    expect(find.byKey(const ValueKey('bill-mini')), findsOneWidget, reason: 'digitaler Bon geht immer (Miniatur im Kopf)');
     await tester.tap(find.byIcon(Icons.more_vert_rounded));
     await tester.pumpAndSettle();
     for (final t in ['Read receipt again', 'Split everything evenly', 'Receipt snippets under the items', 'Assign on the original']) {
@@ -355,7 +357,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Read receipt again'), findsNothing);
     // the receipt button opens the digital receipt and says why scan and original are missing
-    await tester.tap(find.byTooltip('Receipt'));
+    await tester.tap(find.byKey(const ValueKey('bill-mini')));
     await tester.pumpAndSettle();
     expect(find.text('The photo is only on the device that scanned the receipt.'), findsOneWidget);
     expect(find.text('Digital'), findsOneWidget);

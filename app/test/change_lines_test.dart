@@ -17,12 +17,22 @@ void main() {
     final d = doc();
     final same = [
       (const Entry('meta/total', 8690, 1, 'pia'), const Entry('meta/total', 8690, 2, 'pia')),
-      (const Entry('meta/purpose', 'Ferreiras LX Factory', 1, 'pia'), const Entry('meta/purpose', 'Ferreiras LX Factory', 2, 'pia')),
+      (const Entry('meta/purpose', 'Strandbar Erfunden', 1, 'pia'), const Entry('meta/purpose', 'Strandbar Erfunden', 2, 'pia')),
       (const Entry('meta/date', '2026-10-25', 1, 'pia'), const Entry('meta/date', '2026-10-25', 2, 'pia')),
       (const Entry('meta/refund', null, 1, 'pia'), const Entry('meta/refund', false, 2, 'pia')),
     ];
     expect(describeChanges(d, [for (final (o, n) in same) (o, n)]), isEmpty, reason: 'nichts hat sich geändert');
   }, tags: const []);
+
+  test('Person entfernt: die Zeilen am Posten nennen den Namen aus dem alten Eintrag, nie „?“ (Nutzer 08.12.)', () {
+    final d = doc(); // „ben“ is already gone from the document, like after the removal
+    final lines = describeChanges(d, [
+      (const Entry('p/ben', {'name': 'Ben', 'color': 2}, 1, 'pia'), const Entry('p/ben', null, 2, 'pia')),
+      (const Entry('s/pizza/ben', 1, 1, 'pia'), const Entry('s/pizza/ben', null, 2, 'pia')),
+    ]);
+    expect(lines.map((l) => l.de), contains('Ben bei „Pizza“ ausgetragen'));
+    expect(lines.any((l) => l.de.contains('?')), isFalse);
+  });
 
   test('Echte Änderung bleibt, und die Zeile über einen Posten merkt sich den Posten (Antippen öffnet ihn)', () {
     final d = doc();

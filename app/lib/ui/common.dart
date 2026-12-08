@@ -34,6 +34,7 @@ class StepScaffold extends StatelessWidget {
     this.actions,
     this.bottomExtra,
     this.showStep = true,
+    this.showReceiptButton = true,
   });
 
   final String title;
@@ -41,6 +42,9 @@ class StepScaffold extends StatelessWidget {
 
   /// Show „n / 4“ above the title. The bill screen is one screen (Nutzer 05.11.) and does not.
   final bool showStep;
+
+  /// The receipt symbol in the bar. The bill screen shows the miniature of the receipt in its head instead (Nutzer 08.12.).
+  final bool showReceiptButton;
 
   /// The bill being edited: saved after every rebuild (= every change) and via „Speichern und schließen“.
   final Bill? bill;
@@ -88,7 +92,7 @@ class StepScaffold extends StatelessWidget {
         actions: [
           // the receipt view always has the digital receipt; scan and original come with the photo (Nutzer 06.11.: in the
           // browser this button was missing for bills from the group)
-          if (b != null && step != 3 && (imageExists(b.imagePath) || b.its.isNotEmpty))
+          if (showReceiptButton && b != null && step != 3 && (imageExists(b.imagePath) || b.its.isNotEmpty))
             IconButton(
               tooltip: t.showReceipt,
               icon: const Icon(Icons.receipt_long_outlined),
@@ -121,7 +125,9 @@ class StepScaffold extends StatelessWidget {
                     if (secondary != null) ...[secondary!, const SizedBox(width: 6)],
                     // Karte 3.13: großer Speichern-Knopf in jedem Schritt, in der Daumenzone neben der Hauptaktion
                     if (secondary == null && b != null) ...[
-                      FasanButton(
+                      // Flexible: at 320 dp or 200 % text the two buttons share the width instead of overflowing (Stresstest 08.12.)
+                      Flexible(
+                       child: FasanButton(
                         label: t.continueLater,
                         icon: Icons.check_rounded,
                         kind: FasanButtonKind.secondary,
@@ -135,6 +141,7 @@ class StepScaffold extends StatelessWidget {
                           closeBillFlow(context);
                           messenger.showSnackBar(SnackBar(content: Text(note)));
                         },
+                       ),
                       ),
                       const SizedBox(width: 6),
                     ],

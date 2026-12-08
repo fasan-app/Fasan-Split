@@ -88,6 +88,9 @@ const base = process.env.E2E_BASE || 'http://localhost:8765';
     const hold = async (loc, ms = 900, noSemantics = false) => { const bb = await loc.boundingBox(); if (noSemantics) await p.evaluate(() => document.querySelector('flt-semantics-host')?.remove()); const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); };
     const back = async () => { await p.getByRole('button', { name: /Zurück|Back/ }).first().click({ timeout: 8000 }).catch(() => {}); await p.waitForTimeout(800); };
     await step('b01-bon', async () => {});
+    if (!process.env.NOB36) await step('b36-beteiligte', async () => { await p.getByRole('button', { name: /Pia, Lena/ }).first().click(); });
+    if (!process.env.NOB36) await p.getByRole('button', { name: /^(Fertig|Done)$/ }).last().click().catch(() => {}); // the sheet closes with its own button, like a user
+    await p.waitForTimeout(600);
     await step('b02-menue', async () => { await p.getByRole('button', { name: /Mehr|More/ }).first().click(); });
     await step('b03-menue-zu', async () => { await p.keyboard.press('Escape'); });
     // Paket C (07.12.): history of the entered group bill → „Früheren Stand holen“ (list of member snapshots; with a snapshot the
@@ -97,7 +100,7 @@ const base = process.env.E2E_BASE || 'http://localhost:8765';
     await step('b27p-waehrung-offen', async () => { await p.getByText(/^Kategorie/).first().click({ timeout: 8000 }); await p.waitForTimeout(600); });
     await step('b27q-waehrung-blatt', async () => { await p.getByRole('checkbox', { name: /EUR/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(800); });
     await step('b27r-usd', async () => { await p.getByRole('button', { name: /^\$ USD$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); });
-    await step('b27s-kurs', async () => { const f = p.getByRole('textbox').last(); await f.click({ timeout: 8000 }); await f.fill('0,92'); await p.getByRole('button', { name: /^(OK|Übernehmen|Speichern|Fertig)$/ }).last().click({ timeout: 8000 }); await p.waitForTimeout(1200); });
+    await step('b27s-kurs', async () => { await p.getByRole('checkbox', { name: /Kurs fehlt/ }).first().click({ timeout: 2500 }).catch(() => {}); await p.waitForTimeout(600); await p.getByRole('button', { name: /Kurs von Hand/ }).first().click({ timeout: 2500 }).catch(() => {}); await p.waitForTimeout(600); const f = p.getByRole('textbox').last(); await f.click({ timeout: 8000 }); await f.fill('0,92'); await p.getByRole('button', { name: /^(OK|Übernehmen|Speichern|Fertig)$/ }).last().click({ timeout: 8000 }); await p.waitForTimeout(1200); });
     await step('b27-verlauf', async () => { await p.getByRole('button', { name: /Mehr|More/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(500); await p.getByRole('menuitem', { name: /^Verlauf$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1000); });
     await step('b27a-stand-holen', async () => { await p.getByRole('button', { name: /Früheren Stand holen/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(2500); });
     await step('b27b-stand-posten', async () => { await p.getByRole('button', { name: /Pia/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); });
