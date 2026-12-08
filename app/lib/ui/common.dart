@@ -121,12 +121,14 @@ class StepScaffold extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 ?bottomExtra,
                 if (action != null)
-                  Row(children: [
+                  LayoutBuilder(builder: (context, box) => Row(children: [
                     if (secondary != null) ...[secondary!, const SizedBox(width: 6)],
                     // Karte 3.13: großer Speichern-Knopf in jedem Schritt, in der Daumenzone neben der Hauptaktion
                     if (secondary == null && b != null) ...[
-                      // Flexible: at 320 dp or 200 % text the two buttons share the width instead of overflowing (Stresstest 08.12.)
-                      Flexible(
+                      // natural width, but at most 60 % of the bar: at 320 dp or 200 % text the buttons share the width instead of
+                      // overflowing (Stresstest 08.12.). A plain Flexible halved the bar and cut „Später weiter“ at 393 dp (Foto 08.12. 16:54).
+                      ConstrainedBox(
+                       constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
                        child: FasanButton(
                         label: t.continueLater,
                         icon: Icons.check_rounded,
@@ -146,7 +148,7 @@ class StepScaffold extends StatelessWidget {
                       const SizedBox(width: 6),
                     ],
                     Expanded(child: FasanButton(label: action!, onPressed: onAction, expand: true)),
-                  ]),
+                  ])),
               ]),
             ),
           ),
