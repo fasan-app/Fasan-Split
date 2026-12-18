@@ -5,6 +5,17 @@ Nach jedem Paket hier den Stand ändern; Register (`docs/ANFORDERUNGEN.md`) im s
 Spalte „Weg“: **frei** = ohne Rückfrage baubar · **Entwurf** = erst Entwurf zeichnen, Freigabe, dann bauen · **Freigabe** = ändert Regeln,
 Sync oder fremde Dienste, nur mit ausdrücklichem Ja · **Nutzer** = braucht echtes Gerät oder Entscheidung des Nutzers.
 
+## 0. Sicherheit (Nutzer 18.12., Register 53, Spezifikation docs/SICHERHEIT.md) – vor allem anderen
+| Nr | Was | Stand | Weg |
+|---|---|---|---|
+| 0a | Stufe 1: Kontoliste mit Schlüssel aus den Wörtern versiegeln, Kopplung v2 mit Geheimnis im QR-Code | gebaut 18.12., live-Prüfung siehe STAND.md | frei (freigegeben 18.12.) |
+| 0b | Browser-Umsetzung MLS `0x0020` finden/bauen, auf S23 und iPhone messen | offen | frei |
+| 0c | Gemeinsames Modul `fasan-sicherheit` (Identität + hybrider Nachweis, Gerätegruppe, Kopplung, Sicherung 24 Wörter, Gruppen) | offen, Repo fehlt noch | Nutzer (Repo anlegen) |
+| 0d | Fasan-Schicht: CRDT als MLS-Nachrichten, Schnappschuss für neue Mitglieder (Einstellung je Gruppe) | offen, Standard offen | Freigabe |
+| 0e | Härtungen über Marmot hinaus (Historien-Schlüssel nur vom Gerät selbst, Einmal-Schlüssel, App-Sperre, Gerät entfernen/Ablauf) | offen | Entwurf (Oberfläche) |
+| 0f | Umzug bestehender Gruppen auf Marmot, Split und Spiele zugleich | offen | Freigabe |
+| 0g | Auslieferung absichern, Metadaten verringern, Prüfung durch Dritte | offen | Nutzer |
+
 ## 1. Schutz vor Datenverlust und Schlüsselverlust (höchste Priorität, Nutzer 07.12.)
 | Nr | Was | Stand | Weg |
 |---|---|---|---|

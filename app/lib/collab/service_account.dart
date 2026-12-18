@@ -31,9 +31,9 @@ extension CollabServiceAccount on CollabService {
   /// New device: one-time offer to show as QR code, and the result once the old device answered (number of groups).
   (PairOffer, Future<int>) startPairing() {
     final eph = KeyPair.generate();
-    final offer = PairOffer(eph.pub, defaultRelays);
+    final offer = PairOffer.fresh(eph.pub, defaultRelays);
     final done = () async {
-      final a = await waitForAccount(_relayFactory(offer.relays), eph);
+      final a = await waitForAccount(_relayFactory(offer.relays), eph, offer.secret);
       return restoreIdentity(a.words, name: a.name);
     }();
     return (offer, done);
@@ -53,7 +53,7 @@ extension CollabServiceAccount on CollabService {
     final me = identity;
     if (me == null || !e.valid || e.pubkey != me.pub || e.tag('d') != CollabService._accountD) return;
     try {
-      final j = jsonDecode(nip44Decrypt(e.content, nip44ConversationKey(me.key.priv, me.pub))) as Map<String, dynamic>;
+      final j = jsonDecode(_readAccount(e, me)) as Map<String, dynamic>;
       var added = 0;
       for (final g in (j['groups'] as List? ?? const [])) {
         final m = (g as Map).cast<String, dynamic>();
@@ -72,6 +72,26 @@ extension CollabServiceAccount on CollabService {
     } catch (_) {}
   }
 
+  /// Plain text of my account event [e] (sealed or old form). Seeing the old form on a device with its words replaces it
+  /// on the relays with the sealed one (Stufe 1, docs/SICHERHEIT.md); seeing the sealed form stops a device without words
+  /// from writing the old one.
+  String _readAccount(NostrEvent e, Identity me) {
+    final sealed = isSealedAccount(e.content);
+    if (sealed) _sawSealedAccount = true;
+    final body = openAccount(e.content, me, d: CollabService._accountD);
+    if (!sealed && accountKeyOf(me) != null && !_accountResealQueued) {
+      _accountResealQueued = true;
+      unawaited(Future<void>(() async {
+        try {
+          await syncAccount();
+        } finally {
+          _accountResealQueued = false;
+        }
+      }));
+    }
+    return body;
+  }
+
   List<String> get _accountRelays => {...defaultRelays, for (final g in groups.values) ...g.secret.relays}.toList();
 
   /// Publishes the group list of this account (after create, join, key change, leave).
@@ -86,7 +106,9 @@ extension CollabServiceAccount on CollabService {
       'names': prefs?.getStringList(CollabService._kOldNames) ?? const <String>[],
       'uids': ownUids.toList(),
     });
-    final ev = NostrEvent.create(me.key, kind: kindData, tags: [['d', CollabService._accountD], ['t', 'fs:account']], content: nip44Encrypt(body, nip44ConversationKey(me.key.priv, me.pub)));
+    // without its words this device cannot read the sealed list and must not replace it with the old form (Stufe 1)
+    if (accountKeyOf(me) == null && _sawSealedAccount) return;
+    final ev = NostrEvent.create(me.key, kind: kindData, tags: [['d', CollabService._accountD], ['t', 'fs:account']], content: accountContent(body, me, d: CollabService._accountD));
     try {
       await _relayFactory(_accountRelays).publish(ev);
     } catch (_) {
@@ -104,7 +126,7 @@ extension CollabServiceAccount on CollabService {
     final sub = relay.subscribe(Filter(kinds: const [kindData], authors: [me.pub], tags: {'t': ['fs:account']})).listen((e) {
       if (!e.valid || e.pubkey != me.pub || e.tag('d') != CollabService._accountD) return;
       try {
-        final j = jsonDecode(nip44Decrypt(e.content, nip44ConversationKey(me.key.priv, me.pub))) as Map<String, dynamic>;
+        final j = jsonDecode(_readAccount(e, me)) as Map<String, dynamic>;
         oldNames.addAll([for (final n in (j['names'] as List? ?? const [])) '$n']);
         uids.addAll([for (final u in (j['uids'] as List? ?? const [])) '$u']);
         for (final g in (j['groups'] as List? ?? const [])) {

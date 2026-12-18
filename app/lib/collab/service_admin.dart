@@ -364,7 +364,7 @@ extension CollabServiceAdmin on CollabService {
     }
     // an empty account list, then the deletion request for everything else
     try {
-      final empty = NostrEvent.create(me.key, kind: kindData, tags: [['d', CollabService._accountD], ['t', 'fs:account']], content: nip44Encrypt(jsonEncode({'groups': []}), nip44ConversationKey(me.key.priv, me.pub)));
+      final empty = NostrEvent.create(me.key, kind: kindData, tags: [['d', CollabService._accountD], ['t', 'fs:account']], content: accountContent(jsonEncode({'groups': []}), me, d: CollabService._accountD));
       final del = NostrEvent.create(me.key, kind: 5, tags: [for (final a in refs) ['a', a], ['k', '$kindData']], content: 'Fasan Split: Konto gelöscht');
       final relay = _relayFactory(_accountRelays);
       await relay.publish(empty);

@@ -16,12 +16,13 @@ extension type _Curve._(JSObject _) implements JSObject {
   external String sign(String msgHex, String privHex, String auxHex);
   external String ecdh(String privHex, String pubHex);
   external String pubkey(String privHex);
+  external String seed(String words);
 }
 
 @JS('fasanCurve')
 external _Curve? get _curve;
 
-bool _ok = false;
+bool _ok = false, _seedOk = false;
 String _impl = 'pointycastle (nicht geladen)';
 
 // Known answers made with the Dart code (crypto.dart; test/crypto_curve_test.dart checks the same values): secret key = sha256('k1'),
@@ -33,6 +34,9 @@ const _pub = '669b8afcec803a0d323e9a17f3ea8e68e8abe5a278020a929adbec52421adbd0';
 const _pubOther = '60b2003c386519fc9eadf2b5cf124dd8eea4c4e68d5e154050a9346ea98ce600';
 const _sig = '2f7b0c41fd5c6b9a54024368550c485c3547fe2aaf62408d84c532bfe1ad2b400398a670a022be75077ee78fe6fce9573ceaf9d3e35694ccbcb4a807fdb92703';
 const _ecdh = 'f41f4fa203ebb11543e9e44753529a01d9a06f11a4020b8d7421729d57cf5736';
+// BIP-39 seed of the NIP-06 test words (docs/SICHERHEIT.md, test/account_seal_test.dart)
+const _words = 'leader monkey parrot ring guide accident before fence cannon height naive bean';
+const _seed = '173b9c5f0d165502d08a4d122b2c9bf1e33e27806eac119713600a263c1241101dc55fb7cffb8f48a59b19a5ba65b037904f907bb8d08eb5bff8a17e85c2ee93';
 
 /// Loads the script and runs the self-check. Without network or when the check fails, the Dart code stays in use.
 Future<void> loadFastCurve() async {
@@ -77,6 +81,11 @@ void _selfCheck() {
   } catch (_) {
     _ok = false;
   }
+  try {
+    _seedOk = _curve?.seed(_words) == _seed; // separate: an older cached script without seed() keeps the curve part
+  } catch (_) {
+    _seedOk = false;
+  }
 }
 
 bool? fastVerify(String msgHex, String sigHex, String pubHex) {
@@ -101,6 +110,16 @@ String? fastEcdh(String privHex, String pubHex) {
   if (!_ok) return null;
   try {
     return _curve!.ecdh(privHex, pubHex);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// BIP-39 seed (hex) of normalized [words]; null when the fast code is not there or failed its self-check.
+String? fastSeed(String words) {
+  if (!_seedOk) return null;
+  try {
+    return _curve!.seed(words);
   } catch (_) {
     return null;
   }

@@ -17,6 +17,7 @@ import 'package:fasan_core/pay.dart';
 import '../state/images.dart';
 import '../state/snippets.dart';
 import '../state/store.dart';
+import 'account_seal.dart';
 import 'activity.dart';
 import 'bill_changes.dart';
 import 'bill_sync.dart';
@@ -143,6 +144,8 @@ class CollabService extends ChangeNotifier {
   // publishes and reads it; lists are merged (union), so a group joined on one device appears on the other.
 
   static const _accountD = 'fs:account:v1';
+  // Stufe 1 (account_seal.dart): a sealed account event was seen; a re-seal of the old form is under way
+  bool _sawSealedAccount = false, _accountResealQueued = false;
   StreamSubscription<NostrEvent>? _accountWatch;
 
   // ---- friends: direct connections (Nutzer 04.11.: invite friends without a group, chat, try the app) ----

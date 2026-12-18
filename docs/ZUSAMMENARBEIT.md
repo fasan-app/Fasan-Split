@@ -47,6 +47,7 @@ abstimmen. **Vor jeder Arbeit lesen, beim Beginn und Ende jedes Pakets aktualisi
   Web-Build, Foto-Ende-zu-Ende, Erkennung 132 Bons/0 Fehler, Korpus gleich). Einzelheiten: `STAND.md`, `docs/ARCHITEKTUR.md`.
 
 ## Protokoll (laufend, neueste oben; je Eintrag: Zeit, Kürzel, getan, als Nächstes)
+- 18.12. 11:40, S (Sicherheit): Stufe 1 gebaut und lokal geprüft (STAND.md 18.12.), Push auf main; als Nächstes CI bis live beobachten, danach Stufe 2 (Marmot) vorbereiten.
 - 07.11. 18:30, B: **Veröffentlicht** (main `9d1b22c`): APK `neueste` 18:26, Web-App online. Erster Versuch (`9691cd2`) scheiterte nur im Android-Lauf: `sheet_landscape_test` fand die Schriftdateien über `../../fasan_ui` nur lokal; die CI ist der einzige Ort, der alle Tests ausführt.
   Behoben (`test/support/fonts.dart` liest `fasan_ui` aus `.dart_tool/package_config.json`). **Lehre:** Tests nie auf Ordner neben dem Repo verlassen; vor dem Merge nach main den Android-Lauf nicht nur lokal ersetzen – ein Lauf auf dem Zweig mit `android.yml`-Tests wäre früher aufgefallen. Offen: siehe STAND 16:45 (Browser-Gegenstücke b12–b14, Leistung neu messen, Wasm, Gruppenseite „Personen“).
 - 07.11. 16:20, B: **Mengen-Posten und vorläufiger Saldo gebaut** (Zweig `mitarbeit/B-mengen-posten`, Nutzer 07.11. 15:33/15:45). `BillItem.perUnit` (Stück je Person, geteiltes Stück = Bruch, offener Rest zählt nicht), `ItemFill` offen/teilweise/komplett,

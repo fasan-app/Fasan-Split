@@ -9,6 +9,7 @@ Future<void> loadFastCurve() async {}
 bool? fastVerify(String msgHex, String sigHex, String pubHex) => null;
 String? fastSign(String msgHex, String privHex, String auxHex) => null;
 String? fastEcdh(String privHex, String pubHex) => null;
+String? fastSeed(String words) => null;
 
 /// For the performance report: which curve code runs.
 String get curveImplementation => 'pointycastle';

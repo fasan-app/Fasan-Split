@@ -11,6 +11,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:pointycastle/export.dart';
 
 import 'crypto.dart';
+import 'curve.dart' show fastSeed;
 
 final ECDomainParameters _secp = ECCurve_secp256k1();
 
@@ -60,11 +61,18 @@ Uint8List bip32Derive(Uint8List seed, List<int> path) {
 const int _h = 0x80000000;
 
 /// NIP-06 key for [account] from a BIP-39 [mnemonic] (no passphrase).
-KeyPair keyFromMnemonic(String mnemonic, {int account = 0}) {
+KeyPair keyFromMnemonic(String mnemonic, {int account = 0}) =>
+    KeyPair.fromPrivate(toHex(bip32Derive(seedFromMnemonic(mnemonic), [44 + _h, 1237 + _h, account + _h, 0, 0])));
+
+/// BIP-39 seed (64 bytes, no passphrase) of [mnemonic]; throws [FormatException] for an invalid phrase. Also the source of
+/// the account-list key (account_seal.dart), which no public key reveals.
+Uint8List seedFromMnemonic(String mnemonic) {
   final words = mnemonic.trim().toLowerCase().split(RegExp(r'\s+')).join(' ');
   if (!bip39.validateMnemonic(words)) throw const FormatException('invalid recovery phrase');
-  final seed = bip39.mnemonicToSeed(words);
-  return KeyPair.fromPrivate(toHex(bip32Derive(seed, [44 + _h, 1237 + _h, account + _h, 0, 0])));
+  // browser: ~9 ms in fasan-curve.js instead of ~0.9 s in the compiled Dart code (measured 18.12.); same bytes (self-check)
+  final fast = fastSeed(words);
+  if (fast != null) return fromHex(fast);
+  return bip39.mnemonicToSeed(words);
 }
 
 String newMnemonic() => bip39.generateMnemonic(); // 128 bit = 12 words

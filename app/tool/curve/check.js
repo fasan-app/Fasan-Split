@@ -25,6 +25,9 @@ for (const x of v2.get_conversation_key) {
   const key = crypto.createHmac('sha256', 'nip44-v2').update(Buffer.from(shared, 'hex')).digest('hex');
   eq(`nip44 conversation key ${x.sec1.slice(0, 8)}`, key, x.conversation_key);
 }
+// BIP-39 seed of the NIP-06 test vector (docs/SICHERHEIT.md; same value in test/account_seal_test.dart and in Fasan Spiele)
+eq('bip39 seed nip06', c.seed('leader monkey parrot ring guide accident before fence cannon height naive bean'),
+  '173b9c5f0d165502d08a4d122b2c9bf1e33e27806eac119713600a263c1241101dc55fb7cffb8f48a59b19a5ba65b037904f907bb8d08eb5bff8a17e85c2ee93');
 // the known answers curve_web.dart uses for its self-check
 const priv = crypto.createHash('sha256').update('k1').digest('hex'), other = crypto.createHash('sha256').update('k2').digest('hex'), msg = crypto.createHash('sha256').update('m').digest('hex');
 eq('known sig', c.sign(msg, priv, '00'.repeat(32)), '2f7b0c41fd5c6b9a54024368550c485c3547fe2aaf62408d84c532bfe1ad2b400398a670a022be75077ee78fe6fce9573ceaf9d3e35694ccbcb4a807fdb92703');
