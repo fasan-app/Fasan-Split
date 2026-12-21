@@ -6,6 +6,9 @@ Grundlage ist `docs/REGELWERK-OBERFLAECHE.md` (13 Abschnitte, Stand 02.11., Kür
 weiter** und werden hier nicht wiederholt; hier stehen (a) neue Regeln aus den 06.11. vollständig gelesenen Quellen, (b) Widersprüche,
 (c) schon gefundene Verstöße im heutigen Code. Jede Regel: Nr. · Regel · Quelle · gilt für · wie geprüft.
 
+**Maschinell geprüft (21.12.):** RW 2.1, RW 1.6/G1, RW 1.8/C2, RW 2.11, A2 und „Tastatur verschiebt nichts“ laufen im Regel-Tor
+(`app/test/regel_tor_test.dart`). Neue prüfbare Regel → im selben Paket dort eintragen (CLAUDE.md, Lehre 21.12.).
+
 ## Gelesen (vollständig, 06.11.)
 
 - `../fasan/GRUNDSAETZE.md`, `../fasan/ZUSTAENDE-UND-PROFILE.md`, `docs/REGELWERK-OBERFLAECHE.md`

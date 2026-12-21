@@ -4,6 +4,13 @@
 öffentlichem Test-Schlüssel signiert. Internet nur für die Update-Prüfung (GitHub) und auf Tipp OSM im Browser.
 Stand 01.11.2026.
 
+## 21.12. Regel-Tor (Register 54, BACKLOG R)
+- Anlass: dieselben Fehler wiederholten sich, obwohl Regelwerk (238 Zeilen) und Prüfliste (124 Zeilen) sie festhalten; kein Test scheiterte bei einem Verstoß.
+- Gebaut: `app/test/regel_tor_test.dart` (läuft in der CI mit `flutter test`). Prüft je Bildschirm (Start leer, Start mit Bon, Bon-Ansicht) auf Handy 393 × 873 und Klein 320 × 568 dp mit echten Schriften und dem Aussehen einer Neuinstallation (`newInstallLook()` in `ui/look_defaults.dart`): Tippfläche ≥ 48 dp (RW 2.1), alles Tippbare benannt (RW 1.6/G1), Textkontrast ≥ 4,5:1 (RW 1.8/C2), Tastatur verschiebt oberhalb nichts (Nutzer 06.11.), Bewegung ≤ 5 s in 30 s und danach Ruhe (A2); dazu Abstände im 4-dp-Raster im Code (RW 2.11) und PulseRing einzeln. Sperrklinke: bekannte Verstöße mit Grund in `_known`, neue scheitern, behobene müssen ausgetragen werden.
+- Geprüft: Tor grün; Gegenprobe – mit `SizedBox(height: 7)` und mit endlosem `PulseRing` scheitert es (beides zurückgenommen). Bildschirmfotos der fünf Prüffälle selbst angesehen (Start leer, mit Tastatur, Klein, Start mit Bon Klein, Bon-Ansicht).
+- Befunde: 6 bekannte Verstöße (BACKLOG R1–R3), 40 Raster-Ausreißer (R4), PulseRing nur dem Buchstaben nach (R5). Mit der Testschrift Ahem gab es Scheinverstöße (Überlauf, Kontrast) – darum echte Schriften.
+- Nicht geprüft: echte Geräte, Browser (das Tor läuft im Flutter-Test), restliche Bildschirme (R6), Flackern und Reaktionszeit (R7).
+
 ## 18.12. Sicherheit Stufe 1 (Register 53, BACKLOG 0a, Spezifikation `docs/SICHERHEIT.md`)
 - Beschlüsse 18.12.: maximale Sicherheit als Fundament der Familie; Variante C (MLS nach Marmot, hybrid PQ `0x0020`); zwei Wortlisten (12 Identität, 24 Sicherung); Stufe 1 sofort. Repo `fasan-app/fasan-sicherheit` legt der Nutzer an (Sitzung darf keine Repos erstellen); Schreibzugriff auf `fasan-app/Fasan` wurde blockiert, Familien-Beschluss und Rohtext stehen darum noch nicht in `../fasan`.
 - Gebaut: `collab/account_seal.dart`. Kontoliste `fs:account:v1` versiegelt (`fsk2:`, ChaCha20-Poly1305, Schlüssel per HKDF aus dem BIP-39-Seed der 12 Wörter); alte NIP-44-Form wird gelesen und sofort ersetzt; ein Gerät ohne Wörter überschreibt die versiegelte Liste nicht. Kopplung v2: Link trägt ein 32-Byte-Geheimnis, Antwort NIP-44 **und** versiegelt (`fsp2:`); v1-Links und unversiegelte Antworten werden abgelehnt. Seed im Browser über `fasan-curve.js` (`seed()`, @noble/hashes, ~9 ms statt ~856 ms dart2js; Selbsttest, sonst Dart).

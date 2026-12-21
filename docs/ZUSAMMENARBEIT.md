@@ -48,6 +48,7 @@ abstimmen. **Vor jeder Arbeit lesen, beim Beginn und Ende jedes Pakets aktualisi
   Web-Build, Foto-Ende-zu-Ende, Erkennung 132 Bons/0 Fehler, Korpus gleich). Einzelheiten: `STAND.md`, `docs/ARCHITEKTUR.md`.
 
 ## Protokoll (laufend, neueste oben; je Eintrag: Zeit, Kürzel, getan, als Nächstes)
+- 21.12. 17:30, R: Regel-Tor gebaut und lokal grün, Gegenprobe gemacht, Doku (STAND, BACKLOG R, Register, Prüfliste, CLAUDE.md Fertig-heißt 9). Als Nächstes: ganze Testreihe, Push, CI bis live, dann R6 (weitere Bildschirme).
 - 21.12. 16:40, R: Register 54 angelegt, Lehre in CLAUDE.md, Paket belegt. Als Nächstes: Flutter 3.47.7 laden, Regel-Tor bauen (Tippflächen, Kontrast, Beschriftung, Tastatur verschiebt nichts, keine Endlos-Animation, Abstands-Raster), gegen Startbildschirme laufen lassen, Verstöße beheben.
 - 18.12. 11:40, S (Sicherheit): Stufe 1 gebaut und lokal geprüft (STAND.md 18.12.), Push auf main; als Nächstes CI bis live beobachten, danach Stufe 2 (Marmot) vorbereiten.
 - 07.11. 18:30, B: **Veröffentlicht** (main `9d1b22c`): APK `neueste` 18:26, Web-App online. Erster Versuch (`9691cd2`) scheiterte nur im Android-Lauf: `sheet_landscape_test` fand die Schriftdateien über `../../fasan_ui` nur lokal; die CI ist der einzige Ort, der alle Tests ausführt.

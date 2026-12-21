@@ -16,6 +16,19 @@ Sync oder fremde Dienste, nur mit ausdrücklichem Ja · **Nutzer** = braucht ech
 | 0f | Umzug bestehender Gruppen auf Marmot, Split und Spiele zugleich | offen | Freigabe |
 | 0g | Auslieferung absichern, Metadaten verringern, Prüfung durch Dritte | offen | Nutzer |
 
+## R. Regel-Tor (Nutzer 21.12., Register 54) – bekannte Verstöße, die das Tor schon kennt
+Das Tor (`app/test/regel_tor_test.dart`) lässt jeden neuen Verstoß scheitern; diese hier standen am 21.12. schon im Code und sind dort in
+`_known`/`_knownOffGrid` mit Grund eingetragen. Behoben → Eintrag dort und hier löschen (das Tor erzwingt das).
+| Nr | Was | Stand | Weg |
+|---|---|---|---|
+| R1 | Profil-Knopf oben rechts (Start) 44 dp hoch statt ≥ 48 dp (RW 2.1) | offen | Entwurf |
+| R2 | Bon-Kopf: Name 40–42 dp, Zeile Kategorie · Datum 40 dp, Filter „Nur offene“ 40 dp (RW 2.1). Abwägung gegen „Kopf zu groß“ (Register 52) | offen | Nutzer, dann Entwurf |
+| R3 | Zeile „Beteiligte“ Kontrast 1,92:1 gemessen, vermutlich weiße Initialen auf heller Personenfarbe (RW 1.8, C2) | offen, Ursache am Bild prüfen | Entwurf |
+| R4 | 40 Abstände außerhalb des 4-dp-Rasters (6, 10, 14, 34 dp …), Liste im Tor (RW 2.11, Nutzer „Spaltmaße“) | offen | Entwurf |
+| R5 | `PulseRing` atmet 3 × 1,6 s: Gesamtdauer 4,8 s hält das Tor, A2 verlangt aber Impulse ≤ 600 ms und höchstens 2 | offen | Entwurf |
+| R6 | Tor deckt bisher 3 Bildschirme ab (Start leer/mit Bon, Bon-Ansicht) + PulseRing; fehlen: Zuordnen, Gruppen, Freunde, Abrechnung, Einstellungen, Chat, Einladen, Blätter/Dialoge | offen | frei |
+| R7 | Noch nicht maschinell geprüft: Flackern/Zwischenbilder (Bildvergleich Bild für Bild), Rückmeldung je Tipp ≤ 33 ms (G2), „deaktiviert mit Grund statt weglassen“ (G1), Layout springt nicht beim Ein-/Ausblenden (A5) | offen | frei |
+
 ## 1. Schutz vor Datenverlust und Schlüsselverlust (höchste Priorität, Nutzer 07.12.)
 | Nr | Was | Stand | Weg |
 |---|---|---|---|
