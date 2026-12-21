@@ -9,6 +9,7 @@ Stand 01.11.2026.
 - Gebaut: `app/test/regel_tor_test.dart` (läuft in der CI mit `flutter test`). Prüft je Bildschirm (Start leer, Start mit Bon, Bon-Ansicht) auf Handy 393 × 873 und Klein 320 × 568 dp mit echten Schriften und dem Aussehen einer Neuinstallation (`newInstallLook()` in `ui/look_defaults.dart`): Tippfläche ≥ 48 dp (RW 2.1), alles Tippbare benannt (RW 1.6/G1), Textkontrast ≥ 4,5:1 (RW 1.8/C2), Tastatur verschiebt oberhalb nichts (Nutzer 06.11.), Bewegung ≤ 5 s in 30 s und danach Ruhe (A2); dazu Abstände im 4-dp-Raster im Code (RW 2.11) und PulseRing einzeln. Sperrklinke: bekannte Verstöße mit Grund in `_known`, neue scheitern, behobene müssen ausgetragen werden.
 - Geprüft: Tor grün; Gegenprobe – mit `SizedBox(height: 7)` und mit endlosem `PulseRing` scheitert es (beides zurückgenommen). Bildschirmfotos der fünf Prüffälle selbst angesehen (Start leer, mit Tastatur, Klein, Start mit Bon Klein, Bon-Ansicht).
 - Befunde: 6 bekannte Verstöße (BACKLOG R1–R3), 40 Raster-Ausreißer (R4), PulseRing nur dem Buchstaben nach (R5). Mit der Testschrift Ahem gab es Scheinverstöße (Überlauf, Kontrast) – darum echte Schriften.
+- **Live 21.12.** (2193d95): CI „Web-App“ komplett grün, Regel-Tor lief in der CI mit.
 - Nicht geprüft: echte Geräte, Browser (das Tor läuft im Flutter-Test), restliche Bildschirme (R6), Flackern und Reaktionszeit (R7).
 
 ## 18.12. Sicherheit Stufe 1 (Register 53, BACKLOG 0a, Spezifikation `docs/SICHERHEIT.md`)
